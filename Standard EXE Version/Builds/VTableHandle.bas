@@ -284,9 +284,10 @@ If Not PropOleInPlaceUIWindow Is Nothing Then PropOleInPlaceUIWindow.SetActiveOb
 CATCH_EXCEPTION:
 End Sub
 
-Public Sub DeActivateIPAO()
+Public Sub DeActivateIPAO(ByVal This As Object)
 On Error GoTo CATCH_EXCEPTION
 If VTableIPAOData.OriginalIOleIPAO Is Nothing Then Exit Sub
+If Not This Is VTableIPAOData.IOleIPAO Then Exit Sub
 Dim PropOleObject As OLEGuids.IOleObject
 Dim PropOleInPlaceSite As OLEGuids.IOleInPlaceSite
 Dim PropOleInPlaceFrame As OLEGuids.IOleInPlaceFrame
@@ -411,7 +412,12 @@ If OriginalVTableInPlaceObject = NULL_PTR Then
     Exit Function
 End If
 InPlaceObject_UIDeactivate = Original_InPlaceObject_UIDeactivate(This)
-If InPlaceObject_UIDeactivate = S_OK Then Call DeActivateIPAO
+If InPlaceObject_UIDeactivate = S_OK Then
+    Dim PropInPlaceObject As OLEGuids.IOleInPlaceObject
+    CopyMemory PropInPlaceObject, VarPtr(This), PTR_SIZE
+    Call DeActivateIPAO(PropInPlaceObject)
+    CopyMemory PropInPlaceObject, NULL_PTR, PTR_SIZE
+End If
 End Function
 
 Private Function Original_InPlaceObject_UIDeactivate(ByRef This As LongPtr) As Long
