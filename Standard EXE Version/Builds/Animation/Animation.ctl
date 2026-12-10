@@ -989,11 +989,11 @@ Select Case wMsg
         
         #If ImplementPreTranslateMsg = True Then
         
-        If UsePreTranslateMsg = False Then Call DeActivateIPAO Else Call ComCtlsPreTranslateMsgDeActivate
+        If UsePreTranslateMsg = False Then Call DeActivateIPAO(Me) Else Call ComCtlsPreTranslateMsgDeActivate
         
         #Else
         
-        Call DeActivateIPAO
+        Call DeActivateIPAO(Me)
         
         #End If
         
