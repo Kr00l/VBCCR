@@ -1,5 +1,16 @@
 List of revisions:
 
+10-Dec-2026
+- Added identity check in DeActivateIPAO in VTableHandle.bas.
+  This fixes the case when IOleInPlaceObject::UIDeactivate is delayed.
+
+27-Nov-2026
+- Modified OLEGuids.tlb as following: (compiled with same uuid)
+  - modified IOleInPlaceObject interfaces.
+  Unregister to old OLEGuids.tlb is not necessary, just overwrite the file.
+- Call DeActivateIPAO upon IOleInPlaceObject::UIDeactivate in VTableHandle.bas.
+  WM_KILLFOCUS continues as a fallback (API focus changes) and is a no-op whoever is first.
+
 25-Nov-2026
 - Bugfix on the Expanded property of a TvwNode in the TreeView control.
   Expanded set to True on a node with children that has never been open, and whose BeforeExpand handler sets Cancel, is told the node is open.
