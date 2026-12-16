@@ -2605,7 +2605,6 @@ End Sub
 
 Public Property Get Text() As String
 Attribute Text.VB_Description = "Returns/sets the text contained in an object."
-Attribute Text.VB_ProcData.VB_Invoke_Property = "PPRichTextBoxText"
 Attribute Text.VB_UserMemId = -517
 Attribute Text.VB_MemberFlags = "121c"
 If RichTextBoxHandle <> NULL_PTR Then
