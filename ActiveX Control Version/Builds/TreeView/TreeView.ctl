@@ -938,7 +938,7 @@ If TreeViewHandle <> NULL_PTR Then
         .PT.Y = P.Y
         SendMessage TreeViewHandle, TVM_HITTEST, 0, ByVal VarPtr(TVHTI)
         If .hItem <> NULL_PTR And (.Flags And TVHT_ONITEMBUTTON) <> 0 Then
-            If Me.FNodeExpanded(.hItem) = False And PropOLEDragExpandTime > 0 Or PropOLEDragExpandTime = -1 Then
+            If Me.FNodeExpanded(.hItem) = False And (PropOLEDragExpandTime > 0 Or PropOLEDragExpandTime = -1) Then
                 TreeViewExpandItem = .hItem
                 If TreeViewExpandItem <> TreeViewPrevExpandItem Then
                     TreeViewTickCount = 0
@@ -2125,12 +2125,20 @@ If TreeViewHandle <> NULL_PTR Then
     End If
     Select Case Relationship
         Case TvwNodeRelationshipFirst
-            If Not hRelative = TVI_ROOT Then hRelative = SendMessage(TreeViewHandle, TVM_GETNEXTITEM, TVGN_PARENT, ByVal hRelative)
-            .hParent = hRelative
+            If hRelative = TVI_ROOT Then
+                .hParent = hRelative
+            Else
+                .hParent = SendMessage(TreeViewHandle, TVM_GETNEXTITEM, TVGN_PARENT, ByVal hRelative)
+                If .hParent = NULL_PTR Then .hParent = TVI_ROOT
+            End If
             .hInsertAfter = TVI_FIRST
         Case TvwNodeRelationshipLast
-            If Not hRelative = TVI_ROOT Then hRelative = SendMessage(TreeViewHandle, TVM_GETNEXTITEM, TVGN_PARENT, ByVal hRelative)
-            .hParent = hRelative
+            If hRelative = TVI_ROOT Then
+                .hParent = hRelative
+            Else
+                .hParent = SendMessage(TreeViewHandle, TVM_GETNEXTITEM, TVGN_PARENT, ByVal hRelative)
+                If .hParent = NULL_PTR Then .hParent = TVI_ROOT
+            End If
             .hInsertAfter = TVI_LAST
         Case TvwNodeRelationshipNext
             If hRelative = TVI_ROOT Then
@@ -2178,7 +2186,13 @@ If TreeViewHandle <> NULL_PTR Then
         If .hParent = TVI_ROOT Then
             If PropSorted = True Then Call SortNodes(TVI_ROOT, PropSortType)
         ElseIf .hParent <> NULL_PTR Then
-            If RelativeNode.Sorted = True Then Call SortNodes(.hParent, RelativeNode.SortType)
+            Dim Ptr As LongPtr
+            Ptr = GetItemPtr(.hParent)
+            If Ptr <> NULL_PTR Then
+                Dim ParentNode As TvwNode
+                Set ParentNode = PtrToObj(Ptr)
+                If ParentNode.Sorted = True Then Call SortNodes(.hParent, ParentNode.SortType)
+            End If
         End If
     End If
     End With
@@ -2871,12 +2885,20 @@ If TreeViewHandle <> NULL_PTR And Handle <> NULL_PTR Then
     End If
     Select Case Relationship
         Case TvwNodeRelationshipFirst
-            If Not hRelative = TVI_ROOT Then hRelative = SendMessage(TreeViewHandle, TVM_GETNEXTITEM, TVGN_PARENT, ByVal hRelative)
-            hParent = hRelative
+            If hRelative = TVI_ROOT Then
+                hParent = hRelative
+            Else
+                hParent = SendMessage(TreeViewHandle, TVM_GETNEXTITEM, TVGN_PARENT, ByVal hRelative)
+                If hParent = NULL_PTR Then hParent = TVI_ROOT
+            End If
             hInsertAfter = TVI_FIRST
         Case TvwNodeRelationshipLast
-            If Not hRelative = TVI_ROOT Then hRelative = SendMessage(TreeViewHandle, TVM_GETNEXTITEM, TVGN_PARENT, ByVal hRelative)
-            hParent = hRelative
+            If hRelative = TVI_ROOT Then
+                hParent = hRelative
+            Else
+                hParent = SendMessage(TreeViewHandle, TVM_GETNEXTITEM, TVGN_PARENT, ByVal hRelative)
+                If hParent = NULL_PTR Then hParent = TVI_ROOT
+            End If
             hInsertAfter = TVI_LAST
         Case TvwNodeRelationshipNext
             If hRelative = TVI_ROOT Then
@@ -4142,10 +4164,10 @@ Select Case wMsg
                     If .ItemNew.lParam <> 0 Then
                         Set Node = PtrToObj(.ItemNew.lParam)
                         If (.Action And TVE_COLLAPSE) = TVE_COLLAPSE Then
-                            If Node.ExpandedImage > 0 Then Me.FNodeRedraw .ItemNew.hItem
+                            If Node.ExpandedImageIndex > 0 Then Me.FNodeRedraw .ItemNew.hItem
                             RaiseEvent Collapse(Node)
                         ElseIf (.Action And TVE_EXPAND) = TVE_EXPAND Then
-                            If Node.ExpandedImage > 0 Then Me.FNodeRedraw .ItemNew.hItem
+                            If Node.ExpandedImageIndex > 0 Then Me.FNodeRedraw .ItemNew.hItem
                             RaiseEvent Expand(Node)
                         End If
                     End If
@@ -4227,13 +4249,15 @@ Select Case wMsg
                     End If
                     End With
                 Case TVN_DELETEITEM
-                    If PropMultiSelect <> TvwMultiSelectNone Then
-                        CopyMemory NMTV, ByVal lParam, LenB(NMTV)
-                        With NMTV.ItemOld
-                        If .hItem = TreeViewAnchorItem Then TreeViewAnchorItem = NULL_PTR
-                        Call SetItemSelected(.hItem, False, True)
-                        End With
+                    CopyMemory NMTV, ByVal lParam, LenB(NMTV)
+                    With NMTV.ItemOld
+                    If .hItem = TreeViewInsertMarkItem Then
+                        TreeViewInsertMarkItem = NULL_PTR
+                        TreeViewInsertMarkAfter = False
                     End If
+                    If .hItem = TreeViewAnchorItem Then TreeViewAnchorItem = NULL_PTR
+                    If PropMultiSelect <> TvwMultiSelectNone Then Call SetItemSelected(.hItem, False, True)
+                    End With
                 Case NM_CUSTOMDRAW
                     Dim NMTVCD As NMTVCUSTOMDRAW
                     CopyMemory NMTVCD, ByVal lParam, LenB(NMTVCD)

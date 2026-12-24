@@ -7424,7 +7424,11 @@ On Error Resume Next
 Dbl1 = CDbl(Text1)
 Dbl2 = CDbl(Text2)
 On Error GoTo 0
-ListItemsSortingFunctionNumeric = Sgn(Dbl1 - Dbl2)
+If Dbl1 < Dbl2 Then
+    ListItemsSortingFunctionNumeric = -1
+ElseIf Dbl1 > Dbl2 Then
+    ListItemsSortingFunctionNumeric = 1
+End If
 If PropSortOrder = LvwSortOrderDescending Then ListItemsSortingFunctionNumeric = -ListItemsSortingFunctionNumeric
 End Function
 
@@ -7437,7 +7441,11 @@ On Error Resume Next
 Cur1 = CCur(Text1)
 Cur2 = CCur(Text2)
 On Error GoTo 0
-ListItemsSortingFunctionCurrency = Sgn(Cur1 - Cur2)
+If Cur1 < Cur2 Then
+    ListItemsSortingFunctionCurrency = -1
+ElseIf Cur1 > Cur2 Then
+    ListItemsSortingFunctionCurrency = 1
+End If
 If PropSortOrder = LvwSortOrderDescending Then ListItemsSortingFunctionCurrency = -ListItemsSortingFunctionCurrency
 End Function
 
@@ -7450,7 +7458,11 @@ On Error Resume Next
 Date1 = CDate(Text1)
 Date2 = CDate(Text2)
 On Error GoTo 0
-ListItemsSortingFunctionDate = Sgn(Date1 - Date2)
+If Date1 < Date2 Then
+    ListItemsSortingFunctionDate = -1
+ElseIf Date1 > Date2 Then
+    ListItemsSortingFunctionDate = 1
+End If
 If PropSortOrder = LvwSortOrderDescending Then ListItemsSortingFunctionDate = -ListItemsSortingFunctionDate
 End Function
 
@@ -7487,7 +7499,11 @@ On Error Resume Next
 Dbl1 = CDbl(Text1)
 Dbl2 = CDbl(Text2)
 On Error GoTo 0
-GroupsSortingFunctionNumeric = Sgn(Dbl1 - Dbl2)
+If Dbl1 < Dbl2 Then
+    GroupsSortingFunctionNumeric = -1
+ElseIf Dbl1 > Dbl2 Then
+    GroupsSortingFunctionNumeric = 1
+End If
 If SortOrder = LvwSortOrderDescending Then GroupsSortingFunctionNumeric = -GroupsSortingFunctionNumeric
 End Function
 
@@ -7500,7 +7516,11 @@ On Error Resume Next
 Cur1 = CCur(Text1)
 Cur2 = CCur(Text2)
 On Error GoTo 0
-GroupsSortingFunctionCurrency = Sgn(Cur1 - Cur2)
+If Cur1 < Cur2 Then
+    GroupsSortingFunctionCurrency = -1
+ElseIf Cur1 > Cur2 Then
+    GroupsSortingFunctionCurrency = 1
+End If
 If SortOrder = LvwSortOrderDescending Then GroupsSortingFunctionCurrency = -GroupsSortingFunctionCurrency
 End Function
 
@@ -7513,7 +7533,11 @@ On Error Resume Next
 Date1 = CDate(Text1)
 Date2 = CDate(Text2)
 On Error GoTo 0
-GroupsSortingFunctionDate = Sgn(Date1 - Date2)
+If Date1 < Date2 Then
+    GroupsSortingFunctionDate = -1
+ElseIf Date1 > Date2 Then
+    GroupsSortingFunctionDate = 1
+End If
 If SortOrder = LvwSortOrderDescending Then GroupsSortingFunctionDate = -GroupsSortingFunctionDate
 End Function
 
