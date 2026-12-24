@@ -4003,15 +4003,21 @@ Select Case wMsg
                             CopyMemory NMTVDI, ByVal lParam, LenB(NMTVDI)
                             With NMTVDI.Item
                             If .pszText <> NULL_PTR Then
-                                Dim NewText As String
+                                Dim NewText As String, OldText As String
                                 Length = lstrlen(.pszText)
                                 If Length > 0 Then
                                     NewText = String(Length, vbNullChar)
                                     CopyMemory ByVal StrPtr(NewText), ByVal .pszText, Length * 2
                                 End If
+                                OldText = NewText
                                 RaiseEvent AfterLabelEdit(Cancel, NewText)
                                 If Cancel = False Then
-                                    WindowProcUserControl = 1
+                                    If NewText = OldText Then
+                                        WindowProcUserControl = 1
+                                    Else
+                                        Me.FNodeText(.hItem) = NewText
+                                        WindowProcUserControl = 0
+                                    End If
                                 Else
                                     WindowProcUserControl = 0
                                 End If

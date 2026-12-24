@@ -1025,6 +1025,7 @@ Private Const HDF_CHECKBOX As Long = &H40
 Private Const HDF_CHECKED As Long = &H80
 Private Const HDS_BUTTONS As Long = &H2
 Private Const HDS_HOTTRACK As Long = &H4
+Private Const HDS_HIDDEN As Long = &H8
 Private Const HDS_CHECKBOXES As Long = &H400
 Private Const HDS_FULLDRAG As Long = &H80
 Private Const HDS_FILTERBAR As Long = &H100
@@ -8406,40 +8407,42 @@ If wMsg = HDM_LAYOUT Then
         Dim HDL As HDLAYOUT, RC As RECT, WPOS As WINDOWPOS
         CopyMemory HDL, ByVal lParam, LenB(HDL)
         If HDL.lpRC <> NULL_PTR And HDL.lpWPOS <> NULL_PTR Then
-            Dim hImageList As LongPtr
-            hImageList = SendMessage(hWnd, HDM_GETIMAGELIST, HDSIL_NORMAL, ByVal 0&)
-            If hImageList <> NULL_PTR Then
-                ' Adjust the height of the header according to the icon size.
-                Dim Size As SIZEAPI
-                If ImageList_GetIconSize(hImageList, Size.CX, Size.CY) <> 0 Then
-                    Dim dwStyle As Long
-                    dwStyle = GetWindowLong(hWnd, GWL_STYLE)
-                    If ComCtlsSupportLevel() >= 1 Then
-                        If EnabledVisualStyles() = False Or PropVisualStyles = False Then
-                            If Not (dwStyle And HDS_FLAT) = HDS_FLAT Then Size.CY = Size.CY + (GetSystemMetrics(SM_CYEDGE) * 2)
-                        End If
-                    Else
-                        Size.CY = Size.CY + (GetSystemMetrics(SM_CYEDGE) * 2)
-                    End If
-                    If (dwStyle And HDS_FILTERBAR) = HDS_FILTERBAR Then Size.CY = (Size.CY * 2) + GetSystemMetrics(SM_CYBORDER)
-                    CopyMemory RC, ByVal HDL.lpRC, LenB(RC)
-                    CopyMemory WPOS, ByVal HDL.lpWPOS, LenB(WPOS)
-                    If RC.Top < Size.CY Then
-                        If Size.CY < RC.Bottom Then
-                            RC.Top = Size.CY
+            Dim dwStyle As Long
+            dwStyle = GetWindowLong(hWnd, GWL_STYLE)
+            If Not (dwStyle And HDS_HIDDEN) = HDS_HIDDEN Then
+                Dim hImageList As LongPtr
+                hImageList = SendMessage(hWnd, HDM_GETIMAGELIST, HDSIL_NORMAL, ByVal 0&)
+                If hImageList <> NULL_PTR Then
+                    ' Adjust the height of the header according to the icon size.
+                    Dim Size As SIZEAPI
+                    If ImageList_GetIconSize(hImageList, Size.CX, Size.CY) <> 0 Then
+                        If ComCtlsSupportLevel() >= 1 Then
+                            If EnabledVisualStyles() = False Or PropVisualStyles = False Then
+                                If Not (dwStyle And HDS_FLAT) = HDS_FLAT Then Size.CY = Size.CY + (GetSystemMetrics(SM_CYEDGE) * 2)
+                            End If
                         Else
-                            RC.Top = RC.Bottom
+                            Size.CY = Size.CY + (GetSystemMetrics(SM_CYEDGE) * 2)
                         End If
-                    End If
-                    If WPOS.CY < Size.CY Then
-                        If Size.CY < RC.Bottom Then
-                            WPOS.CY = Size.CY
-                        Else
-                            WPOS.CY = RC.Bottom
+                        If (dwStyle And HDS_FILTERBAR) = HDS_FILTERBAR Then Size.CY = (Size.CY * 2) + GetSystemMetrics(SM_CYBORDER)
+                        CopyMemory RC, ByVal HDL.lpRC, LenB(RC)
+                        CopyMemory WPOS, ByVal HDL.lpWPOS, LenB(WPOS)
+                        If RC.Top < Size.CY Then
+                            If Size.CY < RC.Bottom Then
+                                RC.Top = Size.CY
+                            Else
+                                RC.Top = RC.Bottom
+                            End If
                         End If
+                        If WPOS.CY < Size.CY Then
+                            If Size.CY < RC.Bottom Then
+                                WPOS.CY = Size.CY
+                            Else
+                                WPOS.CY = RC.Bottom
+                            End If
+                        End If
+                        CopyMemory ByVal HDL.lpRC, RC, LenB(RC)
+                        CopyMemory ByVal HDL.lpWPOS, WPOS, LenB(WPOS)
                     End If
-                    CopyMemory ByVal HDL.lpRC, RC, LenB(RC)
-                    CopyMemory ByVal HDL.lpWPOS, WPOS, LenB(WPOS)
                 End If
             End If
         End If
@@ -8530,15 +8533,26 @@ Select Case wMsg
                             CopyMemory NMLVDI, ByVal lParam, LenB(NMLVDI)
                             With NMLVDI.Item
                             If .pszText <> NULL_PTR Then
-                                Dim NewText As String
+                                Dim NewText As String, OldText As String
                                 Length = lstrlen(.pszText)
                                 If Length > 0 Then
                                     NewText = String(Length, vbNullChar)
                                     CopyMemory ByVal StrPtr(NewText), ByVal .pszText, Length * 2
                                 End If
+                                OldText = NewText
                                 RaiseEvent AfterLabelEdit(Cancel, NewText)
                                 If Cancel = False Then
-                                    WindowProcUserControl = 1
+                                    If NewText = OldText Or PropVirtualMode = True Then
+                                        WindowProcUserControl = 1
+                                    Else
+                                        If .lParam <> 0 Then
+                                            Set ListItem = PtrToObj(.lParam)
+                                            With ListItem
+                                            .FInit ObjPtr(Me), .Index, .Key, NMLVDI.Item.lParam, NewText, .Icon, .IconIndex, .SmallIcon, .SmallIconIndex
+                                            End With
+                                        End If
+                                        WindowProcUserControl = 0
+                                    End If
                                 Else
                                     WindowProcUserControl = 0
                                 End If
