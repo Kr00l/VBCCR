@@ -1,5 +1,8 @@
 List of revisions:
 
+24-Dec-2026
+- Some minor internal improvements.
+
 12-Dec-2026
 - IPAddress MouseDown/MouseMove/MouseUp wrongly in pixels for the non-field areas.
 
