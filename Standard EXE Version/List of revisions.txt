@@ -1,6 +1,9 @@
 List of revisions:
 
 24-Dec-2026
+- NewString modification in AfterLabelEdit event is now applied in the ListView/TreeView control. (like MS controls)
+- Bugfix in HideColumnHeaders property in the ListView control. (LVS_NOCOLUMNHEADER)
+  HDM_LAYOUT is skipped (adjustment for image list) if HDS_HIDDEN style is set.
 - Some minor internal improvements.
 
 12-Dec-2026
