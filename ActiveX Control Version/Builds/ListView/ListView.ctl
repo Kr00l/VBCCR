@@ -1784,7 +1784,16 @@ End Sub
 Private Sub UserControl_AmbientChanged(PropertyName As String)
 If ListViewDesignMode = True And PropertyName = "DisplayName" Then
     If ListViewHandle <> NULL_PTR Then
-        If SendMessage(ListViewHandle, LVM_GETITEMCOUNT, 0, ByVal 0&) > 0 Then Me.FListItemText(1, 0) = Ambient.DisplayName
+        If SendMessage(ListViewHandle, LVM_GETITEMCOUNT, 0, ByVal 0&) > 0 Then
+            Dim LVI As LVITEM
+            With LVI
+            Dim Buffer As String
+            Buffer = Ambient.DisplayName
+            .pszText = StrPtr(Buffer)
+            .iSubItem = 0
+            End With
+            SendMessage ListViewHandle, LVM_SETITEMTEXT, 0, ByVal VarPtr(LVI)
+        End If
     End If
 End If
 End Sub
@@ -6866,7 +6875,7 @@ If ListViewHandle <> NULL_PTR Then
     Else
         ProposedY = -1
     End If
-    RetVal = CLng(SendMessage(ListViewHandle, LVM_APPROXIMATEVIEWRECT, IIf(PropView = LvwViewReport, VisibleCount - 1, VisibleCount), MakeDWord(ProposedX, ProposedY)))
+    RetVal = CLng(SendMessage(ListViewHandle, LVM_APPROXIMATEVIEWRECT, IIf(PropView = LvwViewReport, VisibleCount - 1, VisibleCount), ByVal MakeDWord(ProposedX, ProposedY)))
     If LoWord(RetVal) <> 0 Then Width = .ScaleX(LoWord(RetVal) + ((RC(0).Right - RC(0).Left) - (RC(1).Right - RC(1).Left)), vbPixels, vbContainerSize)
     If HiWord(RetVal) <> 0 Then Height = .ScaleY(HiWord(RetVal) + ((RC(0).Bottom - RC(0).Top) - (RC(1).Bottom - RC(1).Top)), vbPixels, vbContainerSize)
     End With
@@ -7374,7 +7383,7 @@ Private Sub SortListItems()
 If PropVirtualMode = True Then Exit Sub
 If ListViewHandle <> NULL_PTR Then
     If SendMessage(ListViewHandle, LVM_GETITEMCOUNT, 0, ByVal 0&) > 0 Then
-        If PropSortKey > Me.ColumnHeaders.Count Then PropSortKey = Me.ColumnHeaders.Count
+        If PropSortKey > (Me.ColumnHeaders.Count - 1) Then PropSortKey = Me.ColumnHeaders.Count - 1
         Dim Address As LongPtr
         Select Case PropSortType
             Case LvwSortTypeBinary
@@ -7971,7 +7980,7 @@ Select Case wMsg
                         Case CDDS_ITEMPREPAINT
                             FontHandle = ListViewFontHandle
                             If NMCD.dwItemSpec > -1 Then
-                                With Me.ColumnHeaders(NMCD.dwItemSpec + 1)
+                                With Me.ColumnHeaders(CLng(NMCD.dwItemSpec) + 1)
                                 SetTextColor NMCD.hDC, WinColor(.ForeColor)
                                 If .Bold = True Then FontHandle = ListViewBoldFontHandle
                                 End With
@@ -8179,15 +8188,45 @@ Select Case wMsg
     Case WM_IME_CHAR
         SendMessage hWnd, WM_CHAR, wParam, ByVal lParam
         Exit Function
+    
+    #If ImplementPreTranslateMsg = True Then
+    
+    Case UM_PRETRANSLATEMSG
+        WindowProcLabelEdit = PreTranslateMsg(lParam)
+        Exit Function
+    
+    #End If
+    
 End Select
 WindowProcLabelEdit = ComCtlsDefaultProc(hWnd, wMsg, wParam, lParam)
 End Function
 
 Private Function WindowProcFilterEdit(ByVal hWnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
-If wMsg = WM_KILLFOCUS Then
-    ' The filter edit window will be destroyed when it receives WM_KILLFOCUS.
-    Call ComCtlsRemoveSubclass(hWnd)
-End If
+Select Case wMsg
+    Case WM_KILLFOCUS
+        
+        #If ImplementPreTranslateMsg = True Then
+        
+        If UsePreTranslateMsg = False Then Call DeActivateIPAO(Me) Else Call ComCtlsPreTranslateMsgDeActivate
+        
+        #Else
+        
+        Call DeActivateIPAO(Me)
+        
+        #End If
+        
+        ' The filter edit window will be destroyed when it receives WM_KILLFOCUS.
+        Call ComCtlsRemoveSubclass(hWnd)
+    
+    #If ImplementPreTranslateMsg = True Then
+    
+    Case UM_PRETRANSLATEMSG
+        WindowProcFilterEdit = PreTranslateMsg(lParam)
+        Exit Function
+    
+    #End If
+    
+End Select
 WindowProcFilterEdit = WindowProcLabelEdit(hWnd, wMsg, wParam, lParam)
 If wMsg = WM_KILLFOCUS Then
     If ListViewFilterEditIndex > 0 Then RaiseEvent AfterFilterEdit(Me.ColumnHeaders(ListViewFilterEditIndex))
@@ -8312,7 +8351,17 @@ Select Case wMsg
                 If lParam <> 0 Then
                     If PropRightToLeft = True And PropRightToLeftLayout = False Then Call ComCtlsSetRightToLeft(lParam, WS_EX_RTLREADING)
                     Call ComCtlsSetSubclass(lParam, Me, 3)
+                    
+                    #If ImplementPreTranslateMsg = True Then
+                    
+                    If UsePreTranslateMsg = False Then Call ActivateIPAO(Me) Else Call ComCtlsPreTranslateMsgActivate(lParam)
+                    
+                    #Else
+                    
                     Call ActivateIPAO(Me)
+                    
+                    #End If
+                    
                 End If
                 If ListViewFilterEditIndex > 0 Then RaiseEvent BeforeFilterEdit(Me.ColumnHeaders(ListViewFilterEditIndex), ListViewFilterEditHandle)
             Case EN_KILLFOCUS
@@ -8323,11 +8372,33 @@ Select Case wMsg
                 PostMessage hWnd, UM_ENDFILTEREDIT, ListViewFilterEditIndex, ByVal 0&
                 ListViewFilterEditHandle = NULL_PTR
                 ListViewFilterEditIndex = 0
-                If lParam <> 0 Then Call ComCtlsRemoveSubclass(lParam)
+                If lParam <> 0 Then
+                    
+                    #If ImplementPreTranslateMsg = True Then
+                    
+                    If UsePreTranslateMsg = False Then Call DeActivateIPAO(Me) Else Call ComCtlsPreTranslateMsgDeActivate
+                    
+                    #Else
+                    
+                    Call DeActivateIPAO(Me)
+                    
+                    #End If
+                    
+                    Call ComCtlsRemoveSubclass(lParam)
+                End If
         End Select
     Case UM_ENDFILTEREDIT
-        If wParam > 0 Then RaiseEvent AfterFilterEdit(Me.ColumnHeaders(wParam))
+        If wParam > 0 Then RaiseEvent AfterFilterEdit(Me.ColumnHeaders(CLng(wParam)))
         Exit Function
+    
+    #If ImplementPreTranslateMsg = True Then
+    
+    Case UM_PRETRANSLATEMSG
+        WindowProcHeader = PreTranslateMsg(lParam)
+        Exit Function
+    
+    #End If
+    
 End Select
 WindowProcHeader = ComCtlsDefaultProc(hWnd, wMsg, wParam, lParam)
 If wMsg = HDM_LAYOUT Then
@@ -8981,7 +9052,7 @@ Select Case wMsg
                         Dim NMLVEMU As NMLVEMPTYMARKUP
                         CopyMemory NMLVEMU, ByVal lParam, LenB(NMLVEMU)
                         If PropRightToLeft = True And PropRightToLeftLayout = False Then Text = ChrW(&H202B) & Text ' Right-to-left Embedding (RLE)
-                        Text = Left$(Text & vbNullChar, L_MAX_URL_LENGTH)
+                        Text = Left$(Text, L_MAX_URL_LENGTH - 1) & vbNullChar
                         CopyMemory NMLVEMU.szMarkup(0), ByVal StrPtr(Text), LenB(Text)
                         If Center = True Then NMLVEMU.dwFlags = EMF_CENTERED Else NMLVEMU.dwFlags = 0
                         CopyMemory ByVal lParam, NMLVEMU, LenB(NMLVEMU)
