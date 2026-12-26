@@ -1,6 +1,8 @@
 List of revisions:
 
 26-Dec-2026
+- SelectItem function now updates the buddy as ListIndex in the FontCombo control.
+- GetTickPosition function now takes TickFrequency into account in the Slider control.
 - Potential leak in LoadRes method in the Animation control. Also subtle bugfix in internal ReCreateAnimation.
 - Improved ValidateText to respect NumberStyle and ThousandsSeparator in the SpinBox control.
 
