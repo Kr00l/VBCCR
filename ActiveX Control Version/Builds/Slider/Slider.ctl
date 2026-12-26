@@ -1568,8 +1568,10 @@ Public Function GetTickPosition(ByVal Index As Long) As Single
 Attribute GetTickPosition.VB_Description = "Returns the current physical position of a tick mark."
 If Index < 1 Then Err.Raise 380
 If SliderHandle <> NULL_PTR Then
+    Dim TickIndex As Long
+    TickIndex = (Index * PropTickFrequency) - 1
     Dim RetVal As Long
-    RetVal = CLng(SendMessage(SliderHandle, TBM_GETTICPOS, Index - 1, ByVal 0&))
+    RetVal = CLng(SendMessage(SliderHandle, TBM_GETTICPOS, TickIndex, ByVal 0&))
     If RetVal > -1 Then
         If PropOrientation = SldOrientationHorizontal Then
             GetTickPosition = UserControl.ScaleX(RetVal, vbPixels, vbContainerPosition)
