@@ -1326,14 +1326,18 @@ End Sub
 Public Sub ValidateText()
 Attribute ValidateText.VB_Description = "Method that validates and updates the text displayed in the spin box."
 If SpinBoxUpDownHandle <> NULL_PTR Then
-    Dim Text As String, Value As Long
+    Dim Text As String, Value As Long, TextValue As String
     Text = String$(CLng(SendMessage(SpinBoxEditHandle, WM_GETTEXTLENGTH, 0, ByVal 0&)), vbNullChar)
     SendMessage SpinBoxEditHandle, WM_GETTEXT, Len(Text) + 1, ByVal StrPtr(Text)
     Value = CLng(SendMessage(SpinBoxUpDownHandle, UDM_GETPOS32, 0, ByVal 0&))
-    If Not Text = CStr(Value) Then
-        Text = CStr(Value)
-        SendMessage SpinBoxEditHandle, WM_SETTEXT, 0, ByVal StrPtr(Text)
+    If PropNumberStyle = SpbNumberStyleHexadecimal Then
+        Dim HexWidth As String
+        HexWidth = IIf(PropMin < 0 Or PropMax > 65535, 8, 4)
+        TextValue = "0x" & Right$(String$(HexWidth, "0") & Hex$(Value), HexWidth)
+    Else
+        TextValue = VBA.FormatNumber(Value, 0, , vbFalse, IIf(PropThousandsSeparator, vbTrue, vbFalse))
     End If
+    If Not Text = TextValue Then SendMessage SpinBoxEditHandle, WM_SETTEXT, 0, ByVal StrPtr(TextValue)
 End If
 End Sub
 

@@ -805,10 +805,10 @@ If AnimationDesignMode = False Then
         If Not FileName = vbNullString Then
             Me.LoadFile FileName
         ElseIf ResID <> 0 Then
-            If AnimationResFileName = vbNullString Then
+            If ResFileName = vbNullString Then
                 Me.LoadRes ResID
             Else
-                Me.LoadRes ResID, AnimationResFileName
+                Me.LoadRes ResID, ResFileName
             End If
         End If
     End If
@@ -904,16 +904,20 @@ If AnimationHandle <> NULL_PTR Then
         hMod = App.hInstance
     Else
         hMod = LoadLibrary(StrPtr(FileName))
-        If hMod = NULL_PTR Then Err.Raise 53: Exit Sub
-        AnimationModHandle = hMod
+        If hMod = NULL_PTR Then
+            Err.Raise 53
+            Exit Sub
+        End If
     End If
     If SendMessage(AnimationHandle, ACM_OPEN, hMod, ByVal MakeDWord(ResID, 0)) <> 0 Then
         AnimationFileName = vbNullString
         AnimationResID = ResID
         AnimationResFileName = FileName
+        If StrPtr(FileName) <> NULL_PTR Then AnimationModHandle = hMod
         AnimationLoaded = True
         Me.Refresh
     Else
+        If StrPtr(FileName) <> NULL_PTR Then FreeLibrary hMod
         Err.Raise Number:=326, Description:="Resource with identifier '" & ResID & "' not found"
     End If
 End If
