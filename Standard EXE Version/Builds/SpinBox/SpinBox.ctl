@@ -1332,7 +1332,7 @@ If SpinBoxUpDownHandle <> NULL_PTR Then
     Value = CLng(SendMessage(SpinBoxUpDownHandle, UDM_GETPOS32, 0, ByVal 0&))
     If PropNumberStyle = SpbNumberStyleHexadecimal Then
         Dim HexWidth As String
-        HexWidth = IIf(PropMin < 0 Or PropMax > 65535, 8, 4)
+        HexWidth = IIf(Me.Min < 0 Or Me.Max > 65535, 8, 4)
         TextValue = "0x" & Right$(String$(HexWidth, "0") & Hex$(Value), HexWidth)
     Else
         TextValue = VBA.FormatNumber(Value, 0, , vbFalse, IIf(PropThousandsSeparator, vbTrue, vbFalse))
