@@ -734,10 +734,14 @@ If ListBoxDragIndex > 0 Then
         AllowedEffects = vbDropEffectCopy
     End If
 ElseIf ListBoxHandle <> NULL_PTR Then
-    Dim P As POINTAPI, XY As Currency
-    GetCursorPos P
-    CopyMemory ByVal VarPtr(XY), ByVal VarPtr(P), 8
-    If SendMessage(ListBoxHandle, LB_GETCOUNT, 0, ByVal 0&) > 0 Then ListBoxDragIndex = LBItemFromPt(ListBoxHandle, XY, 0) + 1 Else ListBoxDragIndex = 0
+    If SendMessage(ListBoxHandle, LB_GETCOUNT, 0, ByVal 0&) > 0 Then
+        Dim P As POINTAPI, XY As Currency
+        GetCursorPos P
+        CopyMemory ByVal VarPtr(XY), ByVal VarPtr(P), 8
+        ListBoxDragIndex = LBItemFromPt(ListBoxHandle, XY, 0) + 1
+    Else
+        ListBoxDragIndex = 0
+    End If
 End If
 RaiseEvent OLEStartDrag(Data, AllowedEffects)
 If AllowedEffects = vbDropEffectNone Then ListBoxDragIndex = 0
@@ -2499,14 +2503,19 @@ Select Case wMsg
         Exit Function
     Case WM_LBUTTONDOWN
         If PropOLEDragMode = vbOLEDragAutomatic Or PropStyle <> LstStyleStandard Then
-            Dim P1 As POINTAPI, P2 As POINTAPI, XY As Currency, Index As Long
-            P1.X = Get_X_lParam(lParam)
-            P1.Y = Get_Y_lParam(lParam)
-            P2.X = P1.X
-            P2.Y = P1.Y
-            ClientToScreen ListBoxHandle, P2
-            CopyMemory ByVal VarPtr(XY), ByVal VarPtr(P2), 8
-            If SendMessage(ListBoxHandle, LB_GETCOUNT, 0, ByVal 0&) > 0 Then Index = LBItemFromPt(ListBoxHandle, XY, 0) Else Index = -1
+            Dim Index As Long
+            If SendMessage(ListBoxHandle, LB_GETCOUNT, 0, ByVal 0&) > 0 Then
+                Dim P1 As POINTAPI, P2 As POINTAPI, XY As Currency
+                P1.X = Get_X_lParam(lParam)
+                P1.Y = Get_Y_lParam(lParam)
+                P2.X = P1.X
+                P2.Y = P1.Y
+                ClientToScreen ListBoxHandle, P2
+                CopyMemory ByVal VarPtr(XY), ByVal VarPtr(P2), 8
+                Index = LBItemFromPt(ListBoxHandle, XY, 0)
+            Else
+                Index = -1
+            End If
             If Index > -1 Then
                 Dim IsItemCheck As Boolean
                 If PropStyle <> LstStyleStandard Then
