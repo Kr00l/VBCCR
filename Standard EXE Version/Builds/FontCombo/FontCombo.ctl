@@ -2137,7 +2137,10 @@ If FontComboHandle <> NULL_PTR Then
         Dim OldIndex As Long
         OldIndex = CLng(SendMessage(FontComboHandle, CB_GETCURSEL, 0, ByVal 0&))
         SelectItem = CLng(SendMessage(FontComboHandle, CB_SELECTSTRING, Index, ByVal StrPtr(Text)))
-        If SelectItem <> OldIndex And Not SelectItem = CB_ERR Then RaiseEvent Click
+        If SelectItem <> OldIndex And Not SelectItem = CB_ERR Then
+            If FontComboBuddyControlHandle <> NULL_PTR Then SendMessage FontComboBuddyControlHandle, UM_UPDATEBUDDY, 0, ByVal 0&
+            RaiseEvent Click
+        End If
     Else
         Err.Raise 381
     End If
