@@ -214,10 +214,12 @@ Private Const WM_SETCURSOR As Long = &H20, HTCLIENT As Long = 1, HTBORDER As Lon
 Private Const WM_GETTEXTLENGTH As Long = &HE
 Private Const WM_GETTEXT As Long = &HD
 Private Const WM_SETTEXT As Long = &HC
+Private Const WM_PASTE As Long = &H302
 Private Const EM_SETREADONLY As Long = &HCF, ES_READONLY As Long = &H800
 Private Const EM_GETSEL As Long = &HB0
 Private Const EM_SETSEL As Long = &HB1
 Private Const EM_REPLACESEL As Long = &HC2
+Private Const EN_CHANGE As Long = &H300
 Private Const ES_AUTOHSCROLL As Long = &H80
 Private Const ES_NUMBER As Long = &H2000
 Private Const ES_NOHIDESEL As Long = &H100
@@ -1634,6 +1636,26 @@ Select Case wMsg
             End If
             If Handled = True Then Exit Function
         End If
+    Case WM_PASTE
+        If PropAllowOnlyNumbers = True Then
+            If ComCtlsSupportLevel() <= 1 Then
+                Dim Text As String
+                Text = GetClipboardText()
+                If Not Text = vbNullString Then
+                    Dim i As Long, InvalidText As Boolean
+                    For i = 1 To Len(Text)
+                        If InStr("0123456789", Mid$(Text, i, 1)) = 0 Then
+                            InvalidText = True
+                            Exit For
+                        End If
+                    Next i
+                    If InvalidText = True Then
+                        VBA.Interaction.Beep
+                        Exit Function
+                    End If
+                End If
+            End If
+        End If
     
     #If ImplementPreTranslateMsg = True Then
     
@@ -1736,40 +1758,10 @@ Select Case wMsg
             End Select
         End If
     Case WM_COMMAND
-        Static ChangeFrozen As Boolean
-        Const EN_UPDATE As Long = &H400, EN_CHANGE As Long = &H300
         Select Case HiWord(CLng(wParam))
-            Case EN_UPDATE
-                If PropAllowOnlyNumbers = True Then
-                    If ComCtlsSupportLevel() <= 1 And ChangeFrozen = False Then
-                        Dim Text As String
-                        Text = String$(CLng(SendMessage(lParam, WM_GETTEXTLENGTH, 0, ByVal 0&)), vbNullChar)
-                        SendMessage lParam, WM_GETTEXT, Len(Text) + 1, ByVal StrPtr(Text)
-                        If Not Text = vbNullString Then
-                            On Error Resume Next
-                            If Left(Text, 2) = "0x" And PropNumberStyle = SpbNumberStyleHexadecimal Then
-                                Text = CStr(CLng("&H" & Mid(Text, 3)))
-                            Else
-                                Text = CStr(CLng(Text))
-                            End If
-                            If Err.Number <> 0 Then
-                                ChangeFrozen = True
-                                SendMessage lParam, WM_SETTEXT, 0, ByVal 0&
-                                SendMessage lParam, WM_CHAR, 0, ByVal 0&
-                                Exit Function
-                            End If
-                            On Error GoTo 0
-                        End If
-                    End If
-                End If
             Case EN_CHANGE
-                If ChangeFrozen = False Then
-                    RaiseEvent TextChange
-                    If SpinBoxUpDownHandle <> NULL_PTR Then PostMessage SpinBoxUpDownHandle, UM_CHECKVALUE, SendMessage(SpinBoxUpDownHandle, UDM_GETPOS32, 0, ByVal 0&), ByVal 0&
-                Else
-                    ChangeFrozen = False
-                    Exit Function
-                End If
+                RaiseEvent TextChange
+                If SpinBoxUpDownHandle <> NULL_PTR Then PostMessage SpinBoxUpDownHandle, UM_CHECKVALUE, SendMessage(SpinBoxUpDownHandle, UDM_GETPOS32, 0, ByVal 0&), ByVal 0&
         End Select
     Case WM_VSCROLL, WM_HSCROLL
         If lParam = SpinBoxUpDownHandle Then
