@@ -2151,7 +2151,7 @@ If TreeViewHandle <> NULL_PTR Then
         Case TvwNodeRelationshipPrevious
             If hRelative = TVI_ROOT Then
                 .hParent = hRelative
-                .hInsertAfter = hRelative
+                .hInsertAfter = TVI_LAST
             Else
                 Dim hPrevious As LongPtr
                 hPrevious = SendMessage(TreeViewHandle, TVM_GETNEXTITEM, TVGN_PREVIOUS, ByVal hRelative)
@@ -2166,6 +2166,7 @@ If TreeViewHandle <> NULL_PTR Then
             End If
         Case TvwNodeRelationshipChild
             .hParent = hRelative
+            .hInsertAfter = TVI_LAST
         Case Else
             Err.Raise 380
     End Select
@@ -2916,7 +2917,7 @@ If TreeViewHandle <> NULL_PTR And Handle <> NULL_PTR Then
         Case TvwNodeRelationshipPrevious
             If hRelative = TVI_ROOT Then
                 hParent = hRelative
-                hInsertAfter = hRelative
+                hInsertAfter = TVI_LAST
             Else
                 Dim hPrevious As LongPtr
                 hPrevious = SendMessage(TreeViewHandle, TVM_GETNEXTITEM, TVGN_PREVIOUS, ByVal hRelative)
@@ -2931,6 +2932,7 @@ If TreeViewHandle <> NULL_PTR And Handle <> NULL_PTR Then
             End If
         Case TvwNodeRelationshipChild
             hParent = hRelative
+            hInsertAfter = TVI_LAST
         Case Else
             Err.Raise 380
     End Select
