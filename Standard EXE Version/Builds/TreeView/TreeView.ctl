@@ -44,7 +44,7 @@ Private Const PTR_SIZE As Long = 4
 Private TvwStyleTextOnly, TvwStylePictureText, TvwStylePlusMinusText, TvwStylePlusMinusPictureText, TvwStyleTreeLinesText, TvwStyleTreeLinesPictureText, TvwStyleTreeLinesPlusMinusText, TvwStyleTreeLinesPlusMinusPictureText
 Private TvwLineStyleTreeLines, TvwLineStyleRootLines
 Private TvwLabelEditAutomatic, TvwLabelEditManual, TvwLabelEditDisabled
-Private TvwNodeRelationshipFirst, TvwNodeRelationshipLast, TvwNodeRelationshipNext, TvwNodeRelationshipPrevious, TvwNodeRelationshipChild
+Private TvwNodeRelationshipFirst, TvwNodeRelationshipLast, TvwNodeRelationshipNext, TvwNodeRelationshipPrevious, TvwNodeRelationshipChild, TvwNodeRelationshipChildFirst
 Private TvwSortOrderAscending, TvwSortOrderDescending
 Private TvwSortTypeBinary, TvwSortTypeText
 Private TvwMultiSelectNone, TvwMultiSelectAll, TvwMultiSelectVisibleOnly, TvwMultiSelectRestrictSiblings
@@ -75,6 +75,7 @@ TvwNodeRelationshipLast = 1
 TvwNodeRelationshipNext = 2
 TvwNodeRelationshipPrevious = 3
 TvwNodeRelationshipChild = 4
+TvwNodeRelationshipChildFirst = 5
 End Enum
 Public Enum TvwSortOrderConstants
 TvwSortOrderAscending = 0
@@ -2167,6 +2168,9 @@ If TreeViewHandle <> NULL_PTR Then
         Case TvwNodeRelationshipChild
             .hParent = hRelative
             .hInsertAfter = TVI_LAST
+        Case TvwNodeRelationshipChildFirst
+            .hParent = hRelative
+            .hInsertAfter = TVI_FIRST
         Case Else
             Err.Raise 380
     End Select
@@ -2933,6 +2937,9 @@ If TreeViewHandle <> NULL_PTR And Handle <> NULL_PTR Then
         Case TvwNodeRelationshipChild
             hParent = hRelative
             hInsertAfter = TVI_LAST
+        Case TvwNodeRelationshipChildFirst
+            hParent = hRelative
+            hInsertAfter = TVI_FIRST
         Case Else
             Err.Raise 380
     End Select
