@@ -1171,28 +1171,29 @@ If UpDownDesignMode = False Then
             VarValue = CallByName(PropBuddyControl, PropBuddyProperty, VbGet)
         End If
         If FromBuddy = True Then
-            Select Case VarType(VarValue)
-                Case vbString
-                    If PropThousandsSeparator = True And PropNumberStyle = UdnNumberStyleDecimal Then
+            If VarType(VarValue) = vbString Then
+                If PropNumberStyle = UdnNumberStyleHexadecimal Then
+                    If Left$(VarValue, 2) = "0x" Then
+                        LngValue = CLng("&H" & Mid$(VarValue, 3))
+                    Else
+                        LngValue = CLng(VarValue)
+                    End If
+                Else
+                    If PropThousandsSeparator = True Then
                         Dim GroupDigit As String
                         GroupDigit = Mid$(VBA.FormatNumber(1000, 0, , , vbTrue), 2, 1)
                         If Not (GroupDigit = vbNullString Or GroupDigit = "0") Then
-                            LngValue = CLng(Replace(VarValue, GroupDigit, vbNullString))
+                            LngValue = CLng(Replace$(VarValue, GroupDigit, vbNullString))
                         Else
                             LngValue = CLng(VarValue)
                         End If
                     Else
-                        If Left(VarValue, 2) = "0x" And PropNumberStyle = UdnNumberStyleHexadecimal Then
-                            LngValue = CLng("&H" & Mid(VarValue, 3))
-                        Else
-                            LngValue = CLng(VarValue)
-                        End If
+                        LngValue = CLng(VarValue)
                     End If
-                Case vbLong, vbInteger, vbByte
-                    LngValue = VarValue
-                Case vbDouble, vbSingle
-                    LngValue = CLng(VarValue)
-            End Select
+                End If
+            Else
+                LngValue = VarValue
+            End If
             If Err.Number = 0 Then
                 If LngValue <> Me.Value Then
                     InProc = True
@@ -1201,31 +1202,27 @@ If UpDownDesignMode = False Then
                 End If
             End If
         Else
-            Select Case VarType(VarValue)
-                Case vbString
-                    Dim StrValue As String
-                    If PropThousandsSeparator = True And PropNumberStyle = UdnNumberStyleDecimal Then
-                        StrValue = Format$(Me.Value, "#,###,###,##0")
-                    Else
-                        If PropNumberStyle = UdnNumberStyleHexadecimal Then
-                            LngValue = Me.Value
-                            StrValue = "0x" & String$(IIf(Len(Hex$(LngValue)) < 5, 4, 8) - Len(Hex$(LngValue)), "0") & Hex$(LngValue)
-                        Else
-                            StrValue = CStr(Me.Value)
-                        End If
-                    End If
-                    If PropBuddyProperty = "_Default" Then
-                        CallByName PropBuddyControl, "", VbLet, StrValue
-                    ElseIf Not PropBuddyProperty = vbNullString Then
-                        CallByName PropBuddyControl, PropBuddyProperty, VbLet, StrValue
-                    End If
-                Case vbDouble, vbSingle, vbLong, vbInteger, vbByte
-                    If PropBuddyProperty = "_Default" Then
-                        CallByName PropBuddyControl, "", VbLet, Me.Value
-                    ElseIf Not PropBuddyProperty = vbNullString Then
-                        CallByName PropBuddyControl, PropBuddyProperty, VbLet, Me.Value
-                    End If
-            End Select
+            If VarType(VarValue) = vbString Then
+                Dim StrValue As String
+                If PropNumberStyle = UdnNumberStyleHexadecimal Then
+                    Dim HexWidth As String
+                    HexWidth = IIf(Me.Min < 0 Or Me.Max > 65535, 8, 4)
+                    StrValue = "0x" & Right$(String$(HexWidth, "0") & Hex$(Me.Value), HexWidth)
+                Else
+                    StrValue = VBA.FormatNumber(Me.Value, 0, , vbFalse, IIf(PropThousandsSeparator, vbTrue, vbFalse))
+                End If
+                If PropBuddyProperty = "_Default" Then
+                    CallByName PropBuddyControl, "", VbLet, StrValue
+                ElseIf Not PropBuddyProperty = vbNullString Then
+                    CallByName PropBuddyControl, PropBuddyProperty, VbLet, StrValue
+                End If
+            Else
+                If PropBuddyProperty = "_Default" Then
+                    CallByName PropBuddyControl, "", VbLet, Me.Value
+                ElseIf Not PropBuddyProperty = vbNullString Then
+                    CallByName PropBuddyControl, PropBuddyProperty, VbLet, Me.Value
+                End If
+            End If
         End If
         On Error GoTo 0
     End If
