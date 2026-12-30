@@ -895,11 +895,10 @@ End If
 End Property
 
 Public Property Let Min(ByVal Value As Long)
-PropMin = Value
-If PropMin <= PropMax Then
+If Value <= PropMax Then
     Select Case Me.Value
-        Case Is < PropMin
-            Me.Value = PropMin
+        Case Is < Value
+            Me.Value = Value
         Case Is > PropMax
             Me.Value = PropMax
     End Select
@@ -907,10 +906,11 @@ Else
     Select Case Me.Value
         Case Is < PropMax
             Me.Value = PropMax
-        Case Is > PropMin
-            Me.Value = PropMin
+        Case Is > Value
+            Me.Value = Value
     End Select
 End If
+PropMin = Value
 If SpinBoxUpDownHandle <> NULL_PTR Then SendMessage SpinBoxUpDownHandle, UDM_SETRANGE32, PropMin, ByVal PropMax
 Me.Refresh
 UserControl.PropertyChanged "Min"
@@ -926,22 +926,22 @@ End If
 End Property
 
 Public Property Let Max(ByVal Value As Long)
-PropMax = Value
-If PropMin <= PropMax Then
+If PropMin <= Value Then
     Select Case Me.Value
         Case Is < PropMin
             Me.Value = PropMin
-        Case Is > PropMax
-            Me.Value = PropMax
+        Case Is > Value
+            Me.Value = Value
     End Select
 Else
     Select Case Me.Value
-        Case Is < PropMax
-            Me.Value = PropMax
+        Case Is < Value
+            Me.Value = Value
         Case Is > PropMin
             Me.Value = PropMin
     End Select
 End If
+PropMax = Value
 If SpinBoxUpDownHandle <> NULL_PTR Then SendMessage SpinBoxUpDownHandle, UDM_SETRANGE32, PropMin, ByVal PropMax
 Me.Refresh
 UserControl.PropertyChanged "Max"
