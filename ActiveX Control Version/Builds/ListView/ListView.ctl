@@ -691,7 +691,6 @@ Private Const SM_CYEDGE As Long = 46
 Private Const SW_HIDE As Long = &H0
 Private Const SW_SHOW As Long = &H5
 Private Const WM_NOTIFY As Long = &H4E
-Private Const WM_NOTIFYFORMAT As Long = &H55
 Private Const WM_SETFOCUS As Long = &H7
 Private Const WM_KILLFOCUS As Long = &H8
 Private Const WM_COMMAND As Long = &H111
@@ -869,6 +868,8 @@ Private Const LVM_CANCELEDITLABEL As Long = (LVM_FIRST + 179)
 Private Const LVM_ISITEMVISIBLE As Long = (LVM_FIRST + 182)
 Private Const LVM_SETGROUPSUBSETCOUNT As Long = (LVM_FIRST + 190) ' Undocumented
 Private Const LVM_GETGROUPSUBSETCOUNT As Long = (LVM_FIRST + 191) ' Undocumented
+Private Const CCM_SETUNICODEFORMAT As Long = (CCM_FIRST + 5)
+Private Const LVM_SETUNICODEFORMAT As Long = CCM_SETUNICODEFORMAT
 Private Const LVN_FIRST As Long = (-100)
 Private Const LVN_ITEMCHANGING As Long = (LVN_FIRST - 0)
 Private Const LVN_ITEMCHANGED As Long = (LVN_FIRST - 1)
@@ -6004,14 +6005,10 @@ If PropLabelEdit <> LvwLabelEditDisabled Then dwStyle = dwStyle Or LVS_EDITLABEL
 If PropLabelWrap = False Then dwStyle = dwStyle Or LVS_NOLABELWRAP
 If PropHideSelection = False Then dwStyle = dwStyle Or LVS_SHOWSELALWAYS
 If PropHideColumnHeaders = True Then dwStyle = dwStyle Or LVS_NOCOLUMNHEADER
-If ListViewDesignMode = False Then
-    If PropVirtualMode = True Then dwStyle = dwStyle Or LVS_OWNERDATA
-    ' The WM_NOTIFYFORMAT notification must be handled, which will be sent on control creation.
-    ' Thus it is necessary to subclass the parent before the control is created.
-    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 5)
-End If
+If PropVirtualMode = True And ListViewDesignMode = False Then dwStyle = dwStyle Or LVS_OWNERDATA
 ListViewHandle = CreateWindowEx(dwExStyle, StrPtr("SysListView32"), NULL_PTR, dwStyle, 0, 0, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.hWnd, NULL_PTR, App.hInstance, ByVal NULL_PTR)
 If ListViewHandle <> NULL_PTR Then
+    SendMessage ListViewHandle, LVM_SETUNICODEFORMAT, 1, ByVal 0&
     ListViewToolTipHandle = SendMessage(ListViewHandle, LVM_GETTOOLTIPS, 0, ByVal 0&)
     If ListViewToolTipHandle <> NULL_PTR Then Call ComCtlsInitToolTip(ListViewToolTipHandle)
 End If
@@ -6076,10 +6073,9 @@ If ListViewHandle <> NULL_PTR Then
     End If
 End If
 If ListViewDesignMode = False Then
-    If ListViewHandle <> NULL_PTR Then
-        Call ComCtlsSetSubclass(ListViewHandle, Me, 1)
-        Call ComCtlsCreateIMC(ListViewHandle, ListViewIMCHandle)
-    End If
+    If ListViewHandle <> NULL_PTR Then Call ComCtlsSetSubclass(ListViewHandle, Me, 1)
+    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 5)
+    If ListViewHandle <> NULL_PTR Then Call ComCtlsCreateIMC(ListViewHandle, ListViewIMCHandle)
     
     #If ImplementPreTranslateMsg = True Then
     
@@ -6858,27 +6854,33 @@ Attribute ResetEmptyMarkup.VB_Description = "Method to force the control to requ
 If ListViewHandle <> NULL_PTR And ComCtlsSupportLevel() >= 2 Then SendMessage ListViewHandle, LVM_RESETEMPTYTEXT, 0, ByVal 0&
 End Sub
 
-Public Sub ComputeControlSize(ByVal VisibleCount As Long, ByRef Width As Single, ByRef Height As Single, Optional ByVal ProposedWidth As Single, Optional ByVal ProposedHeight As Single)
-Attribute ComputeControlSize.VB_Description = "A method that returns the width and height for a given number of visible list items."
-If VisibleCount < 0 Then Err.Raise 380
+Public Sub ComputeControlSize(ByVal VisibleCount As Long, ByRef Width As Single, ByRef Height As Single, Optional ByVal ProposedWidth As Single = -1, Optional ByVal ProposedHeight As Single = -1)
+Attribute ComputeControlSize.VB_Description = "A method that returns the width and height required to display a given number of visible list items in 'icon', 'small icon' or 'list' view."
+If VisibleCount < -1 Then Err.Raise 380
+If ProposedWidth < -1 Or ProposedHeight < -1 Then Err.Raise 380
+Select Case PropView
+    Case LvwViewIcon, LvwViewSmallIcon, LvwViewList
+    Case Else
+        Err.Raise 5
+End Select
 If ListViewHandle <> NULL_PTR Then
     Dim RetVal As Long, RC(0 To 1) As RECT, ProposedX As Long, ProposedY As Long
     GetWindowRect ListViewHandle, RC(0)
     GetClientRect ListViewHandle, RC(1)
     With UserControl
-    If ProposedWidth <> 0 Then
+    If ProposedWidth >= 0 Then
         ProposedX = CLng(.ScaleX(ProposedWidth, vbContainerSize, vbPixels))
     Else
         ProposedX = -1
     End If
-    If ProposedHeight <> 0 Then
+    If ProposedHeight >= 0 Then
         ProposedY = CLng(.ScaleY(ProposedHeight, vbContainerSize, vbPixels))
     Else
         ProposedY = -1
     End If
-    RetVal = CLng(SendMessage(ListViewHandle, LVM_APPROXIMATEVIEWRECT, IIf(PropView = LvwViewReport, VisibleCount - 1, VisibleCount), ByVal MakeDWord(ProposedX, ProposedY)))
-    If LoWord(RetVal) <> 0 Then Width = .ScaleX(LoWord(RetVal) + ((RC(0).Right - RC(0).Left) - (RC(1).Right - RC(1).Left)), vbPixels, vbContainerSize)
-    If HiWord(RetVal) <> 0 Then Height = .ScaleY(HiWord(RetVal) + ((RC(0).Bottom - RC(0).Top) - (RC(1).Bottom - RC(1).Top)), vbPixels, vbContainerSize)
+    RetVal = CLng(SendMessage(ListViewHandle, LVM_APPROXIMATEVIEWRECT, VisibleCount, ByVal MakeDWord(ProposedX, ProposedY)))
+    Width = .ScaleX(CIntToUInt(LoWord(RetVal)) + ((RC(0).Right - RC(0).Left) - (RC(1).Right - RC(1).Left)), vbPixels, vbContainerSize)
+    Height = .ScaleY(CIntToUInt(HiWord(RetVal)) + ((RC(0).Bottom - RC(0).Top) - (RC(1).Bottom - RC(1).Top)), vbPixels, vbContainerSize)
     End With
 End If
 End Sub
@@ -9127,14 +9129,6 @@ Select Case wMsg
                 ScreenToClient ListViewHandle, P
                 RaiseEvent ContextMenu(UserControl.ScaleX(P.X, vbPixels, vbContainerPosition), UserControl.ScaleY(P.Y, vbPixels, vbContainerPosition))
             End If
-        End If
-    Case WM_NOTIFYFORMAT
-        Const NF_QUERY As Long = 3
-        If lParam = NF_QUERY Then
-            Const NFR_UNICODE As Long = 2
-            Const NFR_ANSI As Long = 1
-            WindowProcUserControl = NFR_UNICODE
-            Exit Function
         End If
 End Select
 WindowProcUserControl = ComCtlsDefaultProc(hWnd, wMsg, wParam, lParam)

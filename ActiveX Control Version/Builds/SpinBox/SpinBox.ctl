@@ -886,7 +886,7 @@ UserControl.PropertyChanged "RightToLeftMode"
 End Property
 
 Public Property Get Min() As Long
-Attribute Min.VB_Description = "Returns/sets the minimum value."
+Attribute Min.VB_Description = "Returns/sets the minimum value. If greater than Max, reverses the up/down arrows. Also permits unsigned hexadecimal ranges."
 If SpinBoxUpDownHandle <> NULL_PTR Then
     SendMessage SpinBoxUpDownHandle, UDM_GETRANGE32, VarPtr(Min), ByVal 0&
 Else
@@ -917,7 +917,7 @@ UserControl.PropertyChanged "Min"
 End Property
 
 Public Property Get Max() As Long
-Attribute Max.VB_Description = "Returns/sets the maximum value."
+Attribute Max.VB_Description = "Returns/sets the maximum value. If less than Min, reverses the up/down arrows. Also permits unsigned hexadecimal ranges."
 If SpinBoxUpDownHandle <> NULL_PTR Then
     SendMessage SpinBoxUpDownHandle, UDM_GETRANGE32, 0, ByVal VarPtr(Max)
 Else
