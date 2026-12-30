@@ -166,6 +166,8 @@ Private Const UDM_SETPOS32 As Long = (WM_USER + 113)
 Private Const UDM_GETPOS32 As Long = (WM_USER + 114)
 Private Const UDM_SETACCEL As Long = (WM_USER + 107)
 Private Const UDM_GETACCEL As Long = (WM_USER + 108)
+Private Const UDM_SETBASE As Long = (WM_USER + 109)
+Private Const UDM_GETBASE As Long = (WM_USER + 110)
 Private Const CCM_FIRST As Long = &H2000
 Private Const CCM_SETUNICODEFORMAT As Long = (CCM_FIRST + 5)
 Private Const UDM_SETUNICODEFORMAT As Long = CCM_SETUNICODEFORMAT
@@ -889,16 +891,21 @@ End If
 End Property
 
 Public Property Let Min(ByVal Value As Long)
-If Value <= Me.Max Then
-    PropMin = Value
-    If Me.Value < PropMin Then Me.Value = PropMin
+PropMin = Value
+If PropMin <= PropMax Then
+    Select Case Me.Value
+        Case Is < PropMin
+            Me.Value = PropMin
+        Case Is > PropMax
+            Me.Value = PropMax
+    End Select
 Else
-    If UpDownDesignMode = True Then
-        MsgBox "Invalid property value", vbCritical + vbOKOnly
-        Exit Property
-    Else
-        Err.Raise 380
-    End If
+    Select Case Me.Value
+        Case Is < PropMax
+            Me.Value = PropMax
+        Case Is > PropMin
+            Me.Value = PropMin
+    End Select
 End If
 If UpDownHandle <> NULL_PTR Then SendMessage UpDownHandle, UDM_SETRANGE32, PropMin, ByVal PropMax
 Me.Refresh
@@ -915,16 +922,21 @@ End If
 End Property
 
 Public Property Let Max(ByVal Value As Long)
-If Value >= Me.Min Then
-    PropMax = Value
-    If Me.Value > PropMax Then Me.Value = PropMax
+PropMax = Value
+If PropMin <= PropMax Then
+    Select Case Me.Value
+        Case Is < PropMin
+            Me.Value = PropMin
+        Case Is > PropMax
+            Me.Value = PropMax
+    End Select
 Else
-    If UpDownDesignMode = True Then
-        MsgBox "Invalid property value", vbCritical + vbOKOnly
-        Exit Property
-    Else
-        Err.Raise 380
-    End If
+    Select Case Me.Value
+        Case Is < PropMax
+            Me.Value = PropMax
+        Case Is > PropMin
+            Me.Value = PropMin
+    End Select
 End If
 If UpDownHandle <> NULL_PTR Then SendMessage UpDownHandle, UDM_SETRANGE32, PropMin, ByVal PropMax
 Me.Refresh
@@ -942,10 +954,25 @@ End If
 End Property
 
 Public Property Let Value(ByVal NewValue As Long)
-If NewValue > Me.Max Then
-    NewValue = Me.Max
-ElseIf NewValue < Me.Min Then
-    NewValue = Me.Min
+Dim Min As Long, Max As Long
+If UpDownHandle <> NULL_PTR Then
+    SendMessage UpDownHandle, UDM_GETRANGE32, VarPtr(Min), ByVal VarPtr(Max)
+Else
+    Min = PropMin
+    Max = PropMax
+End If
+If Min <= Max Then
+    If NewValue < Min Then
+        NewValue = Min
+    ElseIf NewValue > Max Then
+        NewValue = Max
+    End If
+Else
+    If NewValue < Max Then
+        NewValue = Max
+    ElseIf NewValue > Min Then
+        NewValue = Min
+    End If
 End If
 Dim Changed As Boolean
 Changed = CBool(Me.Value <> NewValue)
@@ -1045,6 +1072,14 @@ Select Case Value
     Case Else
         Err.Raise 380
 End Select
+If UpDownHandle <> NULL_PTR Then
+    Select Case PropNumberStyle
+        Case UdnNumberStyleDecimal
+            SendMessage UpDownHandle, UDM_SETBASE, 10, ByVal 0&
+        Case UdnNumberStyleHexadecimal
+            SendMessage UpDownHandle, UDM_SETBASE, 16, ByVal 0&
+    End Select
+End If
 UserControl.PropertyChanged "NumberStyle"
 End Property
 
@@ -1060,6 +1095,7 @@ UpDownHandle = CreateWindowEx(dwExStyle, StrPtr("msctls_updown32"), NULL_PTR, dw
 If UpDownHandle <> NULL_PTR Then
     SendMessage UpDownHandle, UDM_SETUNICODEFORMAT, 1, ByVal 0&
     SendMessage UpDownHandle, UDM_SETRANGE32, PropMin, ByVal PropMax
+    If PropNumberStyle = UdnNumberStyleHexadecimal Then SendMessage UpDownHandle, UDM_SETBASE, 16, ByVal 0&
 End If
 Me.VisualStyles = PropVisualStyles
 Me.Enabled = UserControl.Enabled
@@ -1205,8 +1241,9 @@ If UpDownDesignMode = False Then
             If VarType(VarValue) = vbString Then
                 Dim StrValue As String
                 If PropNumberStyle = UdnNumberStyleHexadecimal Then
-                    Dim HexWidth As String
-                    HexWidth = IIf(Me.Min < 0 Or Me.Max > 65535, 8, 4)
+                    Dim Min As Long, Max As Long, HexWidth As Long
+                    SendMessage UpDownHandle, UDM_GETRANGE32, VarPtr(Min), ByVal VarPtr(Max)
+                    HexWidth = IIf(Min < 0 Or Max < 0 Or Min > 65535 Or Max > 65535, 8, 4)
                     StrValue = "0x" & Right$(String$(HexWidth, "0") & Hex$(Me.Value), HexWidth)
                 Else
                     StrValue = VBA.FormatNumber(Me.Value, 0, , vbFalse, IIf(PropThousandsSeparator, vbTrue, vbFalse))

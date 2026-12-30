@@ -355,7 +355,6 @@ Private Const SM_CXVSCROLL As Long = 2
 Private Const SM_CYHSCROLL As Long = 3
 Private Const SW_HIDE As Long = &H0
 Private Const WM_NOTIFY As Long = &H4E
-Private Const WM_NOTIFYFORMAT As Long = &H55
 Private Const WM_SETFOCUS As Long = &H7
 Private Const WM_KILLFOCUS As Long = &H8
 Private Const WM_KEYDOWN As Long = &H100
@@ -432,6 +431,8 @@ Private Const TVM_SETLINECOLOR As Long = (TVM_FIRST + 40)
 Private Const TVM_GETLINECOLOR As Long = (TVM_FIRST + 41)
 Private Const TVM_SETEXTENDEDSTYLE As Long = (TVM_FIRST + 44)
 Private Const TVM_GETEXTENDEDSTYLE As Long = (TVM_FIRST + 45)
+Private Const CCM_SETUNICODEFORMAT As Long = (CCM_FIRST + 5)
+Private Const TVM_SETUNICODEFORMAT As Long = CCM_SETUNICODEFORMAT
 Private Const TVN_FIRST As Long = (-400)
 Private Const TVN_SELCHANGINGA As Long = (TVN_FIRST - 1)
 Private Const TVN_SELCHANGINGW As Long = (TVN_FIRST - 50)
@@ -3052,15 +3053,10 @@ If PropFullRowSelect = True Then dwStyle = dwStyle Or TVS_FULLROWSELECT
 If PropHotTracking = True Then dwStyle = dwStyle Or TVS_TRACKSELECT
 If PropScroll = False Then dwStyle = dwStyle Or TVS_NOSCROLL
 If PropSingleSel = True Then dwStyle = dwStyle Or TVS_SINGLEEXPAND
-If TreeViewDesignMode = False Then
-    ' The WM_NOTIFYFORMAT notification must be handled, which will be sent on control creation.
-    ' Thus it is necessary to subclass the parent before the control is created.
-    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 3)
-Else
-    dwStyle = dwStyle Or TVS_NOTOOLTIPS Or TVS_DISABLEDRAGDROP
-End If
+If TreeViewDesignMode = True Then dwStyle = dwStyle Or TVS_NOTOOLTIPS Or TVS_DISABLEDRAGDROP
 TreeViewHandle = CreateWindowEx(dwExStyle, StrPtr("SysTreeView32"), NULL_PTR, dwStyle, 0, 0, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.hWnd, NULL_PTR, App.hInstance, ByVal NULL_PTR)
 If TreeViewHandle <> NULL_PTR Then
+    SendMessage TreeViewHandle, TVM_SETUNICODEFORMAT, 1, ByVal 0&
     TreeViewToolTipHandle = SendMessage(TreeViewHandle, TVM_GETTOOLTIPS, 0, ByVal 0&)
     If TreeViewToolTipHandle <> NULL_PTR Then Call ComCtlsInitToolTip(TreeViewToolTipHandle)
 End If
@@ -3088,10 +3084,9 @@ If TreeViewHandle <> NULL_PTR Then
     SendMessage TreeViewHandle, TVM_SETINDENT, PropIndentation, ByVal 0&
 End If
 If TreeViewDesignMode = False Then
-    If TreeViewHandle <> NULL_PTR Then
-        Call ComCtlsSetSubclass(TreeViewHandle, Me, 1)
-        Call ComCtlsCreateIMC(TreeViewHandle, TreeViewIMCHandle)
-    End If
+    If TreeViewHandle <> NULL_PTR Then Call ComCtlsSetSubclass(TreeViewHandle, Me, 1)
+    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 3)
+    If TreeViewHandle <> NULL_PTR Then Call ComCtlsCreateIMC(TreeViewHandle, TreeViewIMCHandle)
     
     #If ImplementPreTranslateMsg = True Then
     
@@ -4401,14 +4396,6 @@ Select Case wMsg
                     End If
                     End With
             End Select
-        End If
-    Case WM_NOTIFYFORMAT
-        Const NF_QUERY As Long = 3
-        If lParam = NF_QUERY Then
-            Const NFR_UNICODE As Long = 2
-            Const NFR_ANSI As Long = 1
-            WindowProcUserControl = NFR_UNICODE
-            Exit Function
         End If
 End Select
 WindowProcUserControl = ComCtlsDefaultProc(hWnd, wMsg, wParam, lParam)
