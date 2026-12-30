@@ -895,16 +895,21 @@ End If
 End Property
 
 Public Property Let Min(ByVal Value As Long)
-If Value <= Me.Max Then
-    PropMin = Value
-    If Me.Value < PropMin Then Me.Value = PropMin
+PropMin = Value
+If PropMin <= PropMax Then
+    Select Case Me.Value
+        Case Is < PropMin
+            Me.Value = PropMin
+        Case Is > PropMax
+            Me.Value = PropMax
+    End Select
 Else
-    If SpinBoxDesignMode = True Then
-        MsgBox "Invalid property value", vbCritical + vbOKOnly
-        Exit Property
-    Else
-        Err.Raise 380
-    End If
+    Select Case Me.Value
+        Case Is < PropMax
+            Me.Value = PropMax
+        Case Is > PropMin
+            Me.Value = PropMin
+    End Select
 End If
 If SpinBoxUpDownHandle <> NULL_PTR Then SendMessage SpinBoxUpDownHandle, UDM_SETRANGE32, PropMin, ByVal PropMax
 Me.Refresh
@@ -921,16 +926,21 @@ End If
 End Property
 
 Public Property Let Max(ByVal Value As Long)
-If Value >= Me.Min Then
-    PropMax = Value
-    If Me.Value > PropMax Then Me.Value = PropMax
+PropMax = Value
+If PropMin <= PropMax Then
+    Select Case Me.Value
+        Case Is < PropMin
+            Me.Value = PropMin
+        Case Is > PropMax
+            Me.Value = PropMax
+    End Select
 Else
-    If SpinBoxDesignMode = True Then
-        MsgBox "Invalid property value", vbCritical + vbOKOnly
-        Exit Property
-    Else
-        Err.Raise 380
-    End If
+    Select Case Me.Value
+        Case Is < PropMax
+            Me.Value = PropMax
+        Case Is > PropMin
+            Me.Value = PropMin
+    End Select
 End If
 If SpinBoxUpDownHandle <> NULL_PTR Then SendMessage SpinBoxUpDownHandle, UDM_SETRANGE32, PropMin, ByVal PropMax
 Me.Refresh
@@ -949,10 +959,25 @@ End If
 End Property
 
 Public Property Let Value(ByVal NewValue As Long)
-If NewValue > Me.Max Then
-    NewValue = Me.Max
-ElseIf NewValue < Me.Min Then
-    NewValue = Me.Min
+Dim Min As Long, Max As Long
+If SpinBoxUpDownHandle <> NULL_PTR Then
+    SendMessage SpinBoxUpDownHandle, UDM_GETRANGE32, VarPtr(Min), ByVal VarPtr(Max)
+Else
+    Min = PropMin
+    Max = PropMax
+End If
+If Min <= Max Then
+    If NewValue < Min Then
+        NewValue = Min
+    ElseIf NewValue > Max Then
+        NewValue = Max
+    End If
+Else
+    If NewValue < Max Then
+        NewValue = Max
+    ElseIf NewValue > Min Then
+        NewValue = Min
+    End If
 End If
 Dim Changed As Boolean
 Changed = CBool(Me.Value <> NewValue)
@@ -1333,8 +1358,9 @@ If SpinBoxUpDownHandle <> NULL_PTR Then
     SendMessage SpinBoxEditHandle, WM_GETTEXT, Len(Text) + 1, ByVal StrPtr(Text)
     Value = CLng(SendMessage(SpinBoxUpDownHandle, UDM_GETPOS32, 0, ByVal 0&))
     If PropNumberStyle = SpbNumberStyleHexadecimal Then
-        Dim HexWidth As String
-        HexWidth = IIf(Me.Min < 0 Or Me.Max > 65535, 8, 4)
+        Dim Min As Long, Max As Long, HexWidth As Long
+        SendMessage SpinBoxUpDownHandle, UDM_GETRANGE32, VarPtr(Min), ByVal VarPtr(Max)
+        HexWidth = IIf(Min < 0 Or Max < 0 Or Min > 65535 Or Max > 65535, 8, 4)
         StrValue = "0x" & Right$(String$(HexWidth, "0") & Hex$(Value), HexWidth)
     Else
         StrValue = VBA.FormatNumber(Value, 0, , vbFalse, IIf(PropThousandsSeparator, vbTrue, vbFalse))
