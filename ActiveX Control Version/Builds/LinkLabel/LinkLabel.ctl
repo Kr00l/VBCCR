@@ -266,7 +266,6 @@ Private Const WS_EX_TOPMOST As Long = &H8
 Private Const WS_EX_LAYOUTRTL As Long = &H400000, WS_EX_RTLREADING As Long = &H2000
 Private Const SW_HIDE As Long = &H0
 Private Const WM_NOTIFY As Long = &H4E
-Private Const WM_NOTIFYFORMAT As Long = &H55
 Private Const WM_SETFOCUS As Long = &H7
 Private Const WM_KILLFOCUS As Long = &H8
 Private Const WM_KEYDOWN As Long = &H100
@@ -1909,14 +1908,6 @@ Select Case wMsg
                     End If
                     End With
             End Select
-        End If
-    Case WM_NOTIFYFORMAT
-        Const NF_QUERY As Long = 3
-        If wParam = LinkLabelToolTipHandle And LinkLabelToolTipHandle <> NULL_PTR And lParam = NF_QUERY Then
-            Const NFR_ANSI As Long = 1
-            Const NFR_UNICODE As Long = 2
-            WindowProcControl = NFR_UNICODE
-            Exit Function
         End If
     Case WM_PAINT
         If wParam <> 0 Then

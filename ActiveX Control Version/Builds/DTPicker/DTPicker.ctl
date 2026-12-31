@@ -284,7 +284,6 @@ Private Const WS_EX_LAYOUTRTL As Long = &H400000, WS_EX_RTLREADING As Long = &H2
 Private Const WM_MOUSEWHEEL As Long = &H20A
 Private Const SW_HIDE As Long = &H0
 Private Const WM_NOTIFY As Long = &H4E
-Private Const WM_NOTIFYFORMAT As Long = &H55
 Private Const WM_SETFOCUS As Long = &H7
 Private Const WM_KILLFOCUS As Long = &H8
 Private Const WM_COMMAND As Long = &H111
@@ -356,6 +355,9 @@ Private Const DTM_GETMCSTYLE As Long = (DTM_FIRST + 12)
 Private Const DTM_CLOSEMONTHCAL As Long = (DTM_FIRST + 13)
 Private Const DTM_GETDATETIMEPICKERINFO As Long = (DTM_FIRST + 14)
 Private Const DTM_GETIDEALSIZE As Long = (DTM_FIRST + 15)
+Private Const CCM_FIRST As Long = &H2000
+Private Const CCM_SETUNICODEFORMAT As Long = (CCM_FIRST + 5)
+Private Const DTM_SETUNICODEFORMAT As Long = CCM_SETUNICODEFORMAT
 Private Const MCSC_BACKGROUND As Long = 0
 Private Const MCSC_TEXT As Long = 1
 Private Const MCSC_TITLEBK As Long = 2
@@ -1785,12 +1787,8 @@ End Select
 If PropUpDown = True Then dwStyle = dwStyle Or DTS_UPDOWN
 If PropCheckBox = True Then dwStyle = dwStyle Or DTS_SHOWNONE
 If PropAllowUserInput = True Then dwStyle = dwStyle Or DTS_APPCANPARSE
-If DTPickerDesignMode = False Then
-    ' The WM_NOTIFYFORMAT notification must be handled, which will be sent on control creation.
-    ' Thus it is necessary to subclass the parent before the control is created.
-    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 4)
-End If
 DTPickerHandle = CreateWindowEx(dwExStyle, StrPtr("SysDateTimePick32"), NULL_PTR, dwStyle, 0, 0, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.hWnd, NULL_PTR, App.hInstance, ByVal NULL_PTR)
+If DTPickerHandle <> NULL_PTR Then SendMessage DTPickerHandle, DTM_SETUNICODEFORMAT, 1, ByVal 0&
 Set Me.Font = PropFont
 Set Me.CalendarFont = PropCalendarFont
 Me.VisualStyles = PropVisualStyles
@@ -1812,6 +1810,7 @@ Me.Value = PropValue
 Me.CustomFormat = PropCustomFormat
 If DTPickerDesignMode = False Then
     If DTPickerHandle <> NULL_PTR Then Call ComCtlsSetSubclass(DTPickerHandle, Me, 1)
+    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 4)
     
     #If ImplementPreTranslateMsg = True Then
     
@@ -2743,14 +2742,6 @@ Select Case wMsg
                     End With
                     CopyMemory ByVal lParam, NMDTS, LenB(NMDTS)
             End Select
-        End If
-    Case WM_NOTIFYFORMAT
-        Const NF_QUERY As Long = 3
-        If lParam = NF_QUERY Then
-            Const NFR_ANSI As Long = 1
-            Const NFR_UNICODE As Long = 2
-            WindowProcUserControl = NFR_UNICODE
-            Exit Function
         End If
 End Select
 WindowProcUserControl = ComCtlsDefaultProc(hWnd, wMsg, wParam, lParam)

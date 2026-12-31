@@ -721,8 +721,6 @@ Private Const WM_CONTEXTMENU As Long = &H7B
 Private Const COLOR_HOTLIGHT As Long = 26
 Private Const CLR_NONE As Long = &HFFFFFFFF
 Private Const CLR_DEFAULT As Long = &HFF000000
-Private Const CCM_FIRST As Long = &H2000
-Private Const CCM_SETVERSION As Long = (CCM_FIRST + 7)
 Private Const WM_USER As Long = &H400
 Private Const UM_ENDFILTEREDIT As Long = (WM_USER + 1000)
 Private Const UM_BUTTONDOWN As Long = (WM_USER + 1001)
@@ -868,8 +866,10 @@ Private Const LVM_CANCELEDITLABEL As Long = (LVM_FIRST + 179)
 Private Const LVM_ISITEMVISIBLE As Long = (LVM_FIRST + 182)
 Private Const LVM_SETGROUPSUBSETCOUNT As Long = (LVM_FIRST + 190) ' Undocumented
 Private Const LVM_GETGROUPSUBSETCOUNT As Long = (LVM_FIRST + 191) ' Undocumented
+Private Const CCM_FIRST As Long = &H2000
 Private Const CCM_SETUNICODEFORMAT As Long = (CCM_FIRST + 5)
 Private Const LVM_SETUNICODEFORMAT As Long = CCM_SETUNICODEFORMAT
+Private Const CCM_SETVERSION As Long = (CCM_FIRST + 7)
 Private Const LVN_FIRST As Long = (-100)
 Private Const LVN_ITEMCHANGING As Long = (LVN_FIRST - 0)
 Private Const LVN_ITEMCHANGED As Long = (LVN_FIRST - 1)
@@ -6857,7 +6857,7 @@ End Sub
 Public Sub ComputeControlSize(ByVal VisibleCount As Long, ByRef Width As Single, ByRef Height As Single, Optional ByVal ProposedWidth As Single = -1, Optional ByVal ProposedHeight As Single = -1)
 Attribute ComputeControlSize.VB_Description = "A method that returns the width and height required to display a given number of visible list items in 'icon', 'small icon' or 'list' view."
 If VisibleCount < -1 Then Err.Raise 380
-If ProposedWidth < -1 Or ProposedHeight < -1 Then Err.Raise 380
+If (ProposedWidth < 0 And Not ProposedWidth = -1) Or (ProposedHeight < 0 And Not ProposedHeight = -1) Then Err.Raise 380
 Select Case PropView
     Case LvwViewIcon, LvwViewSmallIcon, LvwViewList
     Case Else

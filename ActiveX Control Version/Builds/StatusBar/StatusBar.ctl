@@ -285,7 +285,6 @@ Private Const WS_EX_TOPMOST As Long = &H8
 Private Const WS_EX_LAYOUTRTL As Long = &H400000, WS_EX_RTLREADING As Long = &H2000
 Private Const SW_HIDE As Long = &H0
 Private Const WM_NOTIFY As Long = &H4E
-Private Const WM_NOTIFYFORMAT As Long = &H55
 Private Const WM_LBUTTONDOWN As Long = &H201
 Private Const WM_LBUTTONUP As Long = &H202
 Private Const WM_MBUTTONDOWN As Long = &H207
@@ -325,6 +324,11 @@ Private Const SB_SETMINHEIGHT As Long = (WM_USER + 8)
 Private Const SB_SIMPLE As Long = (WM_USER + 9)
 Private Const SB_GETRECT As Long = (WM_USER + 10)
 Private Const SB_ISSIMPLE As Long = (WM_USER + 14)
+Private Const CCM_FIRST As Long = &H2000
+Private Const CCM_SETBKCOLOR As Long = (CCM_FIRST + 1)
+Private Const SB_SETBKCOLOR As Long = CCM_SETBKCOLOR
+Private Const CCM_SETUNICODEFORMAT As Long = (CCM_FIRST + 5)
+Private Const SB_SETUNICODEFORMAT As Long = CCM_SETUNICODEFORMAT
 Private Const TTM_UPDATE As Long = (WM_USER + 29)
 Private Const TTM_ADDTOOLA As Long = (WM_USER + 4)
 Private Const TTM_ADDTOOLW As Long = (WM_USER + 50)
@@ -347,9 +351,6 @@ Private Const TTF_RTLREADING As Long = &H4
 Private Const TTS_ALWAYSTIP As Long = &H1
 Private Const TTS_NOPREFIX As Long = &H2
 Private Const CCS_BOTTOM As Long = &H3
-Private Const CCM_FIRST As Long = &H2000
-Private Const CCM_SETBKCOLOR As Long = (CCM_FIRST + 1)
-Private Const SB_SETBKCOLOR As Long = CCM_SETBKCOLOR
 Private Const SBT_OWNERDRAW As Long = &H1000
 Private Const SBT_NOBORDERS As Long = &H100
 Private Const SBT_POPOUT As Long = &H200
@@ -1733,12 +1734,8 @@ Dim dwStyle As Long, dwExStyle As Long
 dwStyle = WS_CHILD Or WS_VISIBLE Or WS_CLIPSIBLINGS Or CCS_BOTTOM
 If StatusBarSizeGripAllowable = True And PropAllowSizeGrip = True Then dwStyle = dwStyle Or SBARS_SIZEGRIP
 If PropRightToLeft = True And PropRightToLeftLayout = True Then dwExStyle = dwExStyle Or WS_EX_LAYOUTRTL
-If StatusBarDesignMode = False Then
-    ' The WM_NOTIFYFORMAT notification must be handled, which will be sent on control creation.
-    ' Thus it is necessary to subclass the parent before the control is created.
-    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 2)
-End If
 StatusBarHandle = CreateWindowEx(dwExStyle, StrPtr("msctls_statusbar32"), NULL_PTR, dwStyle, 0, 0, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.hWnd, NULL_PTR, App.hInstance, ByVal NULL_PTR)
+If StatusBarHandle <> NULL_PTR Then SendMessage StatusBarHandle, SB_SETUNICODEFORMAT, 1, ByVal 0&
 Set Me.Font = PropFont
 Me.VisualStyles = PropVisualStyles
 Me.Enabled = UserControl.Enabled
@@ -1748,6 +1745,7 @@ Me.ShowTips = PropShowTips
 Me.BackColor = PropBackColor
 If StatusBarDesignMode = False Then
     If StatusBarHandle <> NULL_PTR Then Call ComCtlsSetSubclass(StatusBarHandle, Me, 1)
+    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 2)
 Else
     Call ComCtlsSetSubclass(UserControl.hWnd, Me, 3)
 End If
@@ -2493,14 +2491,6 @@ Select Case wMsg
                         End If
                     End If
             End Select
-        End If
-    Case WM_NOTIFYFORMAT
-        Const NF_QUERY As Long = 3
-        If lParam = NF_QUERY Then
-            Const NFR_UNICODE As Long = 2
-            Const NFR_ANSI As Long = 1
-            WindowProcUserControl = NFR_UNICODE
-            Exit Function
         End If
 End Select
 WindowProcUserControl = ComCtlsDefaultProc(hWnd, wMsg, wParam, lParam)
