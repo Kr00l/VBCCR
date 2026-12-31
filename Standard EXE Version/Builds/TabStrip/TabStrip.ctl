@@ -303,7 +303,6 @@ Private Const WS_EX_LAYOUTRTL As Long = &H400000
 Private Const SW_HIDE As Long = &H0
 Private Const WM_MOUSEWHEEL As Long = &H20A
 Private Const WM_NOTIFY As Long = &H4E
-Private Const WM_NOTIFYFORMAT As Long = &H55
 Private Const WM_PARENTNOTIFY As Long = &H210, WM_CREATE As Long = &H1
 Private Const WM_STYLECHANGED As Long = &H7D
 Private Const WM_SETFOCUS As Long = &H7
@@ -392,6 +391,9 @@ Private Const TCM_DESELECTALL As Long = (TCM_FIRST + 50)
 Private Const TCM_HIGHLIGHTITEM As Long = (TCM_FIRST + 51)
 Private Const TCM_SETEXTENDEDSTYLE As Long = (TCM_FIRST + 52)
 Private Const TCM_GETEXTENDEDSTYLE As Long = (TCM_FIRST + 53)
+Private Const CCM_FIRST As Long = &H2000
+Private Const CCM_SETUNICODEFORMAT As Long = (CCM_FIRST + 5)
+Private Const TCM_SETUNICODEFORMAT As Long = CCM_SETUNICODEFORMAT
 Private Const TCHT_NOWHERE As Long = &H1
 Private Const TCHT_ONITEMICON As Long = &H2
 Private Const TCHT_ONITEMLABEL As Long = &H4
@@ -1947,13 +1949,9 @@ If PropTabWidthStyle = TbsTabWidthStyleFixed Then
 End If
 If PropShowTips = True And TabStripDesignMode = False Then dwStyle = dwStyle Or TCS_TOOLTIPS
 If PropDrawMode = TbsDrawModeOwnerDrawFixed Then dwStyle = dwStyle Or TCS_OWNERDRAWFIXED
-If TabStripDesignMode = False Then
-    ' The WM_NOTIFYFORMAT notification must be handled, which will be sent on control creation.
-    ' Thus it is necessary to subclass the parent before the control is created.
-    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 2)
-End If
 TabStripHandle = CreateWindowEx(dwExStyle, StrPtr("SysTabControl32"), NULL_PTR, dwStyle, 0, 0, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.hWnd, NULL_PTR, App.hInstance, ByVal NULL_PTR)
 If TabStripHandle <> NULL_PTR Then
+    SendMessage TabStripHandle, TCM_SETUNICODEFORMAT, 1, ByVal 0&
     Call ComCtlsShowAllUIStates(TabStripHandle)
     TabStripToolTipHandle = SendMessage(TabStripHandle, TCM_GETTOOLTIPS, 0, ByVal 0&)
     If TabStripToolTipHandle <> NULL_PTR Then Call ComCtlsInitToolTip(TabStripToolTipHandle)
@@ -1971,6 +1969,7 @@ If TabStripDesignMode = False Then
         Call ComCtlsSetSubclass(TabStripHandle, Me, 1)
         TabStripStyleCache = dwStyle
     End If
+    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 2)
     
     #If ImplementPreTranslateMsg = True Then
     
@@ -2677,14 +2676,6 @@ Select Case wMsg
             #End If
             End With
             WindowProcUserControl = 1
-            Exit Function
-        End If
-    Case WM_NOTIFYFORMAT
-        Const NF_QUERY As Long = 3
-        If lParam = NF_QUERY Then
-            Const NFR_UNICODE As Long = 2
-            Const NFR_ANSI As Long = 1
-            WindowProcUserControl = NFR_UNICODE
             Exit Function
         End If
 End Select
