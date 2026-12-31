@@ -2082,28 +2082,28 @@ End Sub
 
 Private Sub GetReqRect(ByVal MonthColumns As Byte, ByVal MonthRows As Byte, ByRef ModRect As RECT)
 If MonthViewHandle <> NULL_PTR Then
+    Dim Padding As Long
+    Padding = 6
+    Select Case PropBorderStyle
+        Case CCBorderStyleSingle
+            Padding = 4
+        Case CCBorderStyleRaised
+            Padding = 0
+    End Select
     Dim WndRect As RECT
     SendMessage MonthViewHandle, MCM_GETMINREQRECT, 0, ByVal VarPtr(WndRect)
     If ComCtlsSupportLevel() >= 2 Then
         Dim ReqWndRect As RECT
-        ReqWndRect.Left = WndRect.Left
-        ReqWndRect.Top = WndRect.Top
-        ReqWndRect.Right = WndRect.Right * MonthColumns
-        ReqWndRect.Bottom = WndRect.Bottom * MonthRows
+        ReqWndRect.Left = 0
+        ReqWndRect.Top = 0
+        ReqWndRect.Right = ((WndRect.Right - WndRect.Left) * MonthColumns) + ((MonthColumns - 1) * Padding)
+        ReqWndRect.Bottom = ((WndRect.Bottom - WndRect.Top) * MonthRows) + ((MonthRows - 1) * Padding)
         SendMessage MonthViewHandle, MCM_SIZERECTTOMIN, 0, ByVal VarPtr(ReqWndRect)
         ModRect.Left = ReqWndRect.Left
         ModRect.Right = ReqWndRect.Right
         ModRect.Top = ReqWndRect.Top
         ModRect.Bottom = ReqWndRect.Bottom
     Else
-        Dim Padding As Long
-        Padding = 6
-        Select Case PropBorderStyle
-            Case CCBorderStyleSingle
-                Padding = 4
-            Case CCBorderStyleRaised
-                Padding = 0
-        End Select
         Dim TodayHeight As Long, TodayWidth As Long
         TodayHeight = MulDiv(CLng(PropFont.Size), DPI_Y(), 72)
         If PropShowToday = True Then TodayWidth = CLng(SendMessage(MonthViewHandle, MCM_GETMAXTODAYWIDTH, 0, ByVal 0&))
