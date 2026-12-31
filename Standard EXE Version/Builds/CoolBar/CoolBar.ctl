@@ -424,7 +424,6 @@ Private Const WS_EX_LAYOUTRTL As Long = &H400000, WS_EX_RTLREADING As Long = &H2
 Private Const SW_HIDE As Long = &H0
 Private Const SW_SHOW As Long = &H5
 Private Const WM_NOTIFY As Long = &H4E
-Private Const WM_NOTIFYFORMAT As Long = &H55
 Private Const WM_LBUTTONDOWN As Long = &H201
 Private Const WM_LBUTTONUP As Long = &H202
 Private Const WM_MBUTTONDOWN As Long = &H207
@@ -446,8 +445,6 @@ Private Const WM_THEMECHANGED As Long = &H31A
 Private Const WM_ERASEBKGND As Long = &H14
 Private Const WM_PAINT As Long = &HF
 Private Const WM_PRINT As Long = &H317, PRF_CLIENT As Long = &H4, PRF_ERASEBKGND As Long = &H8
-Private Const CCM_FIRST As Long = &H2000
-Private Const CCM_SETVERSION As Long = (CCM_FIRST + 7)
 Private Const WM_USER As Long = &H400
 Private Const RB_INSERTBANDA As Long = (WM_USER + 1)
 Private Const RB_INSERTBANDW As Long = (WM_USER + 10)
@@ -484,6 +481,10 @@ Private Const RB_SHOWBAND As Long = (WM_USER + 35)
 Private Const RB_MOVEBAND As Long = (WM_USER + 39)
 Private Const RB_GETBANDMARGINS As Long = (WM_USER + 40)
 Private Const RB_PUSHCHEVRON As Long = (WM_USER + 43)
+Private Const CCM_FIRST As Long = &H2000
+Private Const CCM_SETUNICODEFORMAT As Long = (CCM_FIRST + 5)
+Private Const RB_SETUNICODEFORMAT As Long = CCM_SETUNICODEFORMAT
+Private Const CCM_SETVERSION As Long = (CCM_FIRST + 7)
 Private Const TTM_POP As Long = (WM_USER + 28)
 Private Const TTM_ADDTOOLA As Long = (WM_USER + 4)
 Private Const TTM_ADDTOOLW As Long = (WM_USER + 50)
@@ -2773,12 +2774,8 @@ If PropFixedOrder = True Then dwStyle = dwStyle Or RBS_FIXEDORDER
 If PropVariantHeight = True Then dwStyle = dwStyle Or RBS_VARHEIGHT
 If PropDblClickToggle = True Then dwStyle = dwStyle Or RBS_DBLCLKTOGGLE
 If PropVerticalGripper = True Then dwStyle = dwStyle Or RBS_VERTICALGRIPPER
-If CoolBarDesignMode = False Then
-    ' The WM_NOTIFYFORMAT notification must be handled, which will be sent on control creation.
-    ' Thus it is necessary to subclass the parent before the control is created.
-    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 2)
-End If
 CoolBarHandle = CreateWindowEx(dwExStyle, StrPtr("ReBarWindow32"), NULL_PTR, dwStyle, 0, 0, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.hWnd, NULL_PTR, App.hInstance, ByVal NULL_PTR)
+If CoolBarHandle <> NULL_PTR Then SendMessage CoolBarHandle, RB_SETUNICODEFORMAT, 1, ByVal 0&
 Set Me.Font = PropFont
 Me.VisualStyles = PropVisualStyles
 Me.Enabled = UserControl.Enabled
@@ -2803,6 +2800,7 @@ If CoolBarHandle <> NULL_PTR Then
 End If
 If CoolBarDesignMode = False Then
     If CoolBarHandle <> NULL_PTR Then Call ComCtlsSetSubclass(CoolBarHandle, Me, 1)
+    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 2)
 Else
     Call ComCtlsSetSubclass(UserControl.hWnd, Me, 3)
 End If
@@ -3696,14 +3694,6 @@ Select Case wMsg
                     End If
                     End With
             End Select
-        End If
-    Case WM_NOTIFYFORMAT
-        Const NF_QUERY As Long = 3
-        If lParam = NF_QUERY Then
-            Const NFR_UNICODE As Long = 2
-            Const NFR_ANSI As Long = 1
-            WindowProcUserControl = NFR_UNICODE
-            Exit Function
         End If
 End Select
 WindowProcUserControl = ComCtlsDefaultProc(hWnd, wMsg, wParam, lParam)

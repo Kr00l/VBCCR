@@ -237,7 +237,6 @@ Private Const WS_EX_LAYOUTRTL As Long = &H400000
 Private Const WM_MOUSEWHEEL As Long = &H20A
 Private Const SW_HIDE As Long = &H0
 Private Const WM_NOTIFY As Long = &H4E
-Private Const WM_NOTIFYFORMAT As Long = &H55
 Private Const WM_SETFOCUS As Long = &H7
 Private Const WM_KILLFOCUS As Long = &H8
 Private Const WM_COMMAND As Long = &H111
@@ -305,6 +304,9 @@ Private Const MCM_SIZERECTTOMIN As Long = (MCM_FIRST + 29)
 Private Const MCM_SETCALENDARBORDER As Long = (MCM_FIRST + 30)
 Private Const MCM_GETCALENDARBORDER As Long = (MCM_FIRST + 31)
 Private Const MCM_SETCURRENTVIEW As Long = (MCM_FIRST + 32)
+Private Const CCM_FIRST As Long = &H2000
+Private Const CCM_SETUNICODEFORMAT As Long = (CCM_FIRST + 5)
+Private Const MCM_SETUNICODEFORMAT As Long = CCM_SETUNICODEFORMAT
 Private Const MCSC_BACKGROUND As Long = 0
 Private Const MCSC_TEXT As Long = 1
 Private Const MCSC_TITLEBK As Long = 2
@@ -1687,13 +1689,11 @@ If PropShowTrailingDates = False And ComCtlsSupportLevel() >= 2 Then dwStyle = d
 If PropMultiSelect = True Then dwStyle = dwStyle Or MCS_MULTISELECT
 If PropDayState = True Then dwStyle = dwStyle Or MCS_DAYSTATE
 If PropUseShortestDayNames = True And ComCtlsSupportLevel() >= 2 Then dwStyle = dwStyle Or MCS_SHORTDAYSOFWEEK
-If MonthViewDesignMode = False Then
-    ' The WM_NOTIFYFORMAT notification must be handled, which will be sent on control creation.
-    ' Thus it is necessary to subclass the parent before the control is created.
-    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 2)
-End If
 MonthViewHandle = CreateWindowEx(dwExStyle, StrPtr("SysMonthCal32"), NULL_PTR, dwStyle, 0, 0, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.hWnd, NULL_PTR, App.hInstance, ByVal NULL_PTR)
-If MonthViewHandle <> NULL_PTR And ComCtlsSupportLevel() >= 2 Then SendMessage MonthViewHandle, MCM_SETCALENDARBORDER, 1, ByVal 0&
+If MonthViewHandle <> NULL_PTR Then
+    SendMessage MonthViewHandle, MCM_SETUNICODEFORMAT, 1, ByVal 0&
+    If ComCtlsSupportLevel() >= 2 Then SendMessage MonthViewHandle, MCM_SETCALENDARBORDER, 1, ByVal 0&
+End If
 Set Me.Font = PropFont
 Me.VisualStyles = PropVisualStyles
 Me.Enabled = UserControl.Enabled
@@ -1713,6 +1713,7 @@ Me.MaxSelCount = PropMaxSelCount
 Me.View = PropView
 If MonthViewDesignMode = False Then
     If MonthViewHandle <> NULL_PTR Then Call ComCtlsSetSubclass(MonthViewHandle, Me, 1)
+    Call ComCtlsSetSubclass(UserControl.hWnd, Me, 2)
     
     #If ImplementPreTranslateMsg = True Then
     
@@ -2401,14 +2402,6 @@ Select Case wMsg
                     PropView = NMVC.dwNewView
                     RaiseEvent ViewChange(NMVC.dwOldView, NMVC.dwNewView)
             End Select
-        End If
-    Case WM_NOTIFYFORMAT
-        Const NF_QUERY As Long = 3
-        If lParam = NF_QUERY Then
-            Const NFR_ANSI As Long = 1
-            Const NFR_UNICODE As Long = 2
-            WindowProcUserControl = NFR_UNICODE
-            Exit Function
         End If
 End Select
 WindowProcUserControl = ComCtlsDefaultProc(hWnd, wMsg, wParam, lParam)
