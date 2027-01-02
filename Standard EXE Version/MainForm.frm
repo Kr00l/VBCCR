@@ -4,18 +4,18 @@ Begin VB.Form MainForm
    ClientHeight    =   8805
    ClientLeft      =   225
    ClientTop       =   570
-   ClientWidth     =   9915
+   ClientWidth     =   9900
    KeyPreview      =   -1  'True
    ScaleHeight     =   8805
-   ScaleWidth      =   9915
+   ScaleWidth      =   9900
    StartUpPosition =   3  'Windows Default
    Begin ComCtlsDemo.StatusBar StatusBar1 
       Align           =   2  'Align Bottom
       Height          =   345
       Left            =   0
       Top             =   8460
-      Width           =   9915
-      _ExtentX        =   17489
+      Width           =   9900
+      _ExtentX        =   17463
       _ExtentY        =   609
       ShowTips        =   -1  'True
       InitPanels      =   "MainForm.frx":0000
@@ -158,8 +158,8 @@ Begin VB.Form MainForm
       Height          =   480
       Left            =   0
       Top             =   0
-      Width           =   9915
-      _ExtentX        =   17489
+      Width           =   9900
+      _ExtentX        =   17463
       _ExtentY        =   847
       ImageList       =   "ImageList1"
       Style           =   1
