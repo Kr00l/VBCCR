@@ -370,6 +370,7 @@ Private Const WM_SETFONT As Long = &H30
 Private Const WM_SETCURSOR As Long = &H20, HTCLIENT As Long = 1
 Private Const WM_CTLCOLORSTATIC As Long = &H138
 Private Const WM_CTLCOLORBTN As Long = &H135
+Private Const WM_ERASEBKGND As Long = &H14
 Private Const WM_PAINT As Long = &HF
 Private Const WM_GETTEXTLENGTH As Long = &HE
 Private Const WM_GETTEXT As Long = &HD
@@ -2295,6 +2296,11 @@ Select Case wMsg
                     Exit Function
                 End If
             End If
+        End If
+    Case WM_ERASEBKGND
+        If (GetWindowLong(hWnd, GWL_STYLE) And BS_OWNERDRAW) = BS_OWNERDRAW Then
+            WindowProcControl = 0
+            Exit Function
         End If
     Case WM_LBUTTONDBLCLK
         If (GetWindowLong(hWnd, GWL_STYLE) And BS_OWNERDRAW) = BS_OWNERDRAW Then
